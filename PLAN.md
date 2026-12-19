@@ -2,11 +2,11 @@
 
 Jedno źródło prawdy dla zakresu, stacku, architektury, modelu danych, zadań i decyzji. Status sekcji: **[propozycja]** (czeka na akceptację Dawida) albo **[zatwierdzone]**.
 
-## Cel [propozycja]
+## Cel [zatwierdzone]
 
 Jeden ekran, na którym widzę stan wszystkich moich projektów: co jest w toku, co prawie gotowe, co zamknięte i co czeka w kolejce pomysłów, a przy każdym projekcie: na jakim jestem etapie, co ostatnio się zmieniło, jaki jest następny krok i gdzie kliknąć (repo, PR, wdrożenie).
 
-## Zakres MVP [propozycja]
+## Zakres MVP [zatwierdzone]
 
 1. **Tablica kart** — 1 projekt = 1 karta: nazwa, status (`aktywny` / `prawie gotowy` / `zakończony` / `pomysł`), aktualny etap/zadanie, ostatnie zmiany (do 3 najnowszych), następny krok, szybkie linki (repo, PR, wdrożenie). Na start dane realne z pliku startowego (Learnter, Ideas, Menu, Capital).
 2. **Edycja karty** — zmiana statusu, etapu, następnego kroku, linków i notatek; dopisanie wpisu do „Ostatnich zmian”. Zapis lokalny, zostaje po odświeżeniu.
@@ -16,7 +16,7 @@ Jeden ekran, na którym widzę stan wszystkich moich projektów: co jest w toku,
 
 Poza MVP (Etap 2, małe zadania): odczyt z GitHub API (ostatnie commity, otwarte PR-y, status CI), szablony promptów dla ról (kopiuj do schowka), PWA + GitHub Pages, motyw ciemny. Poza zakresem: własny czat AI, konta, serwer, synchronizacja między urządzeniami.
 
-## Stack [propozycja]
+## Stack [zatwierdzone]
 
 Ten sam sprawdzony zestaw co w Ideas i Learnter (działa na Windows z blokadą `.node`):
 
@@ -27,7 +27,7 @@ Ten sam sprawdzony zestaw co w Ideas i Learnter (działa na Windows z blokadą `
 - Zależności runtime: tylko `react`, `react-dom`.
 - CI (GitHub Actions): job `checks` na Ubuntu (typecheck, lint, format, testy, build) i job `windows` (`npm ci`, brak `*.node`, testy, build).
 
-## Architektura [propozycja]
+## Architektura [zatwierdzone]
 
 ```
 src/
@@ -42,7 +42,7 @@ src/
 - T01 pokazuje karty prosto z danych startowych (`domain/seedProjects.ts`), bez storage. T02 dodaje storage: przy pierwszym uruchomieniu (brak klucza) zapisuje dane startowe, potem czyta wyłącznie zapis.
 - Integracja z GitHub (Etap 2) to osobna warstwa `src/github/` za interfejsem, wołana z `app/`; wynik w lokalnym cache, karta działa bez sieci.
 
-## Model danych [propozycja]
+## Model danych [zatwierdzone]
 
 ```ts
 type ProjectStatus = 'active' | 'almostDone' | 'done' | 'idea';
@@ -83,13 +83,13 @@ type ConsolBackup = {     // plik eksportu/importu (T05)
 - Storage (T02): jeden klucz `localStorage` `consol.projects.v1` z `{ version: 1, projects: Project[] }`.
 - Linki tylko `https:`; inny schemat jest odrzucany przy walidacji i nie trafia do `href`.
 
-## Wygląd [propozycja]
+## Wygląd [zatwierdzone]
 
 - Spokojny „kokpit”: jasne tło, białe karty z delikatnym cieniem, siatka `auto-fill` (karta min. ~280 px): 1 kolumna na telefonie, 3 na desktopie.
 - Status jako plakietka z tekstem i kolorem: aktywny — niebieski, prawie gotowy — bursztynowy, zakończony — zielony, pomysł — szary; kontrast tekstu plakietki ≥ 4.5:1.
 - Typografia systemowa; nazwa projektu wyraźna, etap i następny krok jako opisane wiersze („Etap”, „Następny krok”), linki jako małe przyciski-odnośniki.
 
-## Przypadki brzegowe [propozycja]
+## Przypadki brzegowe [zatwierdzone]
 
 - **Brak pola** — pusty etap, następny krok lub brak zmian: karta pokazuje „—” w danym wierszu, układ się nie rozjeżdża; brak linku = brak przycisku.
 - **Linki** — otwierane w nowej karcie z `rel="noopener noreferrer"`; adres spoza `https:` nie trafia do `href`.
@@ -98,7 +98,7 @@ type ConsolBackup = {     // plik eksportu/importu (T05)
 - **Uszkodzony zapis** (od T02) — komunikat błędu, dane w storage nie są nadpisywane danymi startowymi.
 - **Import** (T05) — wszystko albo nic; obcy lub nowszy format odrzucony z komunikatem; podgląd liczby projektów przed potwierdzeniem.
 
-## Zadania [propozycja]
+## Zadania [zatwierdzone]
 
 | ID | Zadanie | Zależy od |
 | -- | ------- | --------- |
@@ -119,11 +119,11 @@ Nowe wiersze dostają status `propozycja`; `zatwierdzone` tylko po słowach Dawi
 
 | Data | Decyzja | Status |
 | ---- | ------- | ------ |
-| 2026-12-19 | D1. Role, cykl zadania i formaty wg `AGENTS.md` i skilla `duet-workflow`; `CLAUDE.md` tylko importuje `AGENTS.md`. Budowniczy sam tworzy gałąź i PR | propozycja |
-| 2026-12-19 | D2. Skille w `.claude/skills/` skopiowane z repo Ideas: `duet-workflow`, `writing-for-agents`, `writing-plans`, `find-skills`, `handoff`, `tdd`, `frontend-design`, `vercel-react-best-practices`, `web-design-guidelines` | propozycja |
-| 2026-12-19 | D3. Stack jak w Ideas (Vite 7 + `@rollup/wasm-node`, TS `~6.0`, React 19, Node 26 przez `fnm`); LF w repo; CI z jobem `windows` i skryptem `npm run check` od T01 | propozycja |
-| 2026-12-19 | D4. Storage: `localStorage`, jeden klucz `consol.projects.v1` za interfejsem `ProjectRepository`; dane startowe zapisywane tylko przy pierwszym uruchomieniu | propozycja |
-| 2026-12-19 | D5. Model `Project` jak w „Model danych”: `id` = slug, statusy po angielsku w kodzie i po polsku w UI, `recentChanges` jako lista wpisów z datą (pod przyszły odczyt z GitHub) | propozycja |
-| 2026-12-19 | D6. Bez własnego czatu AI; GitHub API i szablony promptów jako zadania Etapu 2 (T06, T07) | propozycja |
-| 2026-12-19 | D7. Repo `KokkerStar/Consol`, nazwa aplikacji „Consol”, teksty UI po polsku wpisane w komponentach (bez i18n) | propozycja |
-| 2026-12-19 | D8. Capital w danych startowych ma status `aktywny` (repo ma zrobione T01–T06 Etapu 1, budżet to Etap 2 tego samego repo) | propozycja |
+| 2026-12-19 | D1. Role, cykl zadania i formaty wg `AGENTS.md` i skilla `duet-workflow`; `CLAUDE.md` tylko importuje `AGENTS.md`. Budowniczy sam tworzy gałąź i PR | zatwierdzone (Dawid, 2026-12-20) |
+| 2026-12-19 | D2. Skille w `.claude/skills/` skopiowane z repo Ideas: `duet-workflow`, `writing-for-agents`, `writing-plans`, `find-skills`, `handoff`, `tdd`, `frontend-design`, `vercel-react-best-practices`, `web-design-guidelines` | zatwierdzone (Dawid, 2026-12-20) |
+| 2026-12-19 | D3. Stack jak w Ideas (Vite 7 + `@rollup/wasm-node`, TS `~6.0`, React 19, Node 26 przez `fnm`); LF w repo; CI z jobem `windows` i skryptem `npm run check` od T01 | zatwierdzone (Dawid, 2026-12-20) |
+| 2026-12-19 | D4. Storage: `localStorage`, jeden klucz `consol.projects.v1` za interfejsem `ProjectRepository`; dane startowe zapisywane tylko przy pierwszym uruchomieniu | zatwierdzone (Dawid, 2026-12-20) |
+| 2026-12-19 | D5. Model `Project` jak w „Model danych”: `id` = slug, statusy po angielsku w kodzie i po polsku w UI, `recentChanges` jako lista wpisów z datą (pod przyszły odczyt z GitHub) | zatwierdzone (Dawid, 2026-12-20) |
+| 2026-12-19 | D6. Bez własnego czatu AI; GitHub API i szablony promptów jako zadania Etapu 2 (T06, T07) | zatwierdzone (Dawid, 2026-12-20) |
+| 2026-12-19 | D7. Repo `KokkerStar/Consol`, nazwa aplikacji „Consol”, teksty UI po polsku wpisane w komponentach (bez i18n) | zatwierdzone (Dawid, 2026-12-20) |
+| 2026-12-19 | D8. Capital w danych startowych ma status `aktywny` (repo ma zrobione T01–T06 Etapu 1, budżet to Etap 2 tego samego repo) | zatwierdzone (Dawid, 2026-12-20) |

@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+approved · zaakceptowane przez Dawida 2026-12-20 · plan: [`T01-scaffold-cards.plan.md`](T01-scaffold-cards.plan.md)
 
 ## Cel
 
@@ -17,7 +17,7 @@ Repo zawiera działającą aplikację Consol (Vite 7 + React + TypeScript strict
 
 ## Kroki
 
-Szczegółowy plan (`T01-scaffold-cards.plan.md`) Architekt dopisze po akceptacji. Kolejność:
+Szczegóły kroków, komendy i treść testów: [`T01-scaffold-cards.plan.md`](T01-scaffold-cards.plan.md). Kolejność:
 
 1. **Node.** `fnm install 26`, potem `fnm use 26`. Gotowe, gdy `node -v` → `v26.x.x`.
 2. **Końce linii.** `git config core.autocrlf false` (`.gitattributes` jest w repo). Gotowe, gdy `git config core.autocrlf` → `false`.

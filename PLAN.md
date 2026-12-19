@@ -127,3 +127,4 @@ Nowe wiersze dostają status `propozycja`; `zatwierdzone` tylko po słowach Dawi
 | 2026-12-19 | D6. Bez własnego czatu AI; GitHub API i szablony promptów jako zadania Etapu 2 (T06, T07) | zatwierdzone (Dawid, 2026-12-20) |
 | 2026-12-19 | D7. Repo `KokkerStar/Consol`, nazwa aplikacji „Consol”, teksty UI po polsku wpisane w komponentach (bez i18n) | zatwierdzone (Dawid, 2026-12-20) |
 | 2026-12-19 | D8. Capital w danych startowych ma status `aktywny` (repo ma zrobione T01–T06 Etapu 1, budżet to Etap 2 tego samego repo) | zatwierdzone (Dawid, 2026-12-20) |
+| 2026-12-20 | D9. Edycja w miejscu na karcie (formularz zamiast treści karty, bez okna modalnego); cały formularz zapisywany jedną operacją `ProjectService.updateProject`; `parseProjects` w domenie waliduje zapis (i później import T05); błąd odczytu → komunikat bez tablicy i bez nadpisania, błąd zapisu → komunikat w formularzu | propozycja |

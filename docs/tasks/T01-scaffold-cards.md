@@ -2,7 +2,7 @@
 
 ## Status
 
-approved · zaakceptowane przez Dawida 2026-12-20 · plan: [`T01-scaffold-cards.plan.md`](T01-scaffold-cards.plan.md)
+done · zmergowane w PR #2 (2026-12-20) · zaakceptowane przez Dawida 2026-12-20 · plan: [`T01-scaffold-cards.plan.md`](T01-scaffold-cards.plan.md)
 
 ## Cel
 

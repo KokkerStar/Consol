@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed · czeka na akceptację Dawida · plan powstanie po akceptacji (`T02-storage-edit.plan.md`)
+approved · zaakceptowane przez Dawida 2026-12-20 · plan: [`T02-storage-edit.plan.md`](T02-storage-edit.plan.md)
 
 ## Cel
 
@@ -17,7 +17,7 @@ Dane projektów żyją w `localStorage` i zostają po odświeżeniu: pierwsze ur
 
 ## Kroki
 
-Szczegóły i treść testów: `T02-storage-edit.plan.md` (po akceptacji). Kolejność warstw, każda w cyklu TDD (testy czerwone → zielone):
+Szczegóły i treść testów: [`T02-storage-edit.plan.md`](T02-storage-edit.plan.md). Kolejność warstw, każda w cyklu TDD (testy czerwone → zielone):
 
 1. **Domena:** `LIMITS`, `projectEdit.ts`, `parseProjects.ts`.
 2. **Storage:** `projectRepository.ts`.
@@ -186,7 +186,7 @@ Pozostałe pliki repo bez zmian (w tym `package.json`, `package-lock.json`, `see
 ## Ograniczenia
 
 - Bez nowych zależności.
-- Warstwy: `domain` bez Reacta, storage i `Date`/`Date.now()` (wyjątek: `formatLocalDate` przyjmuje gotowy `Date`); `storage` importuje z domeny tylko typ `Project`; `ui` nie importuje `storage`; `window.localStorage` pojawia się tylko w `main.tsx`.
+- Warstwy: `domain` bez Reacta, storage i `Date`/`Date.now()` (wyjątek: `formatLocalDate` przyjmuje gotowy `Date`); `storage` importuje z domeny tylko typ `Project`; `ui` nie importuje `storage` (poza testami); `window.localStorage` pojawia się tylko w `main.tsx`.
 - Testy komponentów: `// @vitest-environment jsdom`, `afterEach(cleanup)` w każdym pliku `*.test.tsx`, interakcje przez `@testing-library/user-event`.
 - Testy storage i serwisu na `createMemoryStorage` (bez `jsdom`); błędy zapisu i odczytu przez storage, którego `setItem` / `getItem` rzuca wyjątek.
 - Teksty UI po polsku wpisane w komponentach (D7); komunikaty walidacji mapowane z kodów `EditError` w UI.

@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed · czeka na akceptację Dawida (razem z D16 i D17 w `PLAN.md`)
+approved · zaakceptowane przez Dawida 2026-12-23 · plan: [`T06-github-data.plan.md`](T06-github-data.plan.md)
 
 ## Cel
 
@@ -31,7 +31,7 @@ Karta projektu z publicznym repo na GitHubie sama pokazuje otwarte PR-y, ostatni
 6. **UI:** `GithubSection`, `GithubBar`, podłączenie w `ProjectCard`, `App` i `main.tsx`, style.
 7. **Checki i PR:** `npm run check` zielone; gałąź `t06-github-data`, PR z szablonu. Gotowe, gdy CI jest zielone na SHA z raportu.
 
-Plan z treścią testów powstanie po akceptacji: `T06-github-data.plan.md`.
+Treść testów i wskazówki: [`T06-github-data.plan.md`](T06-github-data.plan.md).
 
 ## Kontrakty
 
@@ -68,6 +68,8 @@ export function projectRepos(projects: readonly Project[]): RepoRef[];
 export function commitTitle(message: string): string;
 export function ciStateFor(sha: string, runs: readonly WorkflowRun[]): CiState | null;
 export function isStale(snapshot: GithubSnapshot | null, now: number): boolean;
+/** 'HH:MM', czas lokalny. */
+export function formatLocalTime(date: Date): string;
 export function parseSnapshot(value: unknown): GithubSnapshot | null;
 ```
 
@@ -255,7 +257,7 @@ Pozostałe pliki repo bez zmian (w tym `src/app/projectService.ts`, `src/domain/
 - [ ] Test `GithubSection`: linki złożone z `repo`, teksty CI, „szkic”, puste listy, każdy tekst błędu razem ze starymi danymi.
 - [ ] Test `App`: otwarcie pobiera brakujące dane bez zmiany `role="status"`; zapis linku repo w edycji pobiera to repo; projekt bez repo nie ma sekcji „GitHub”; przycisk → status z tabeli i fokus nadal na przycisku; `consol.projects.v1` bez zmian po odświeżeniu, a eksport nie zawiera danych GitHub.
 - [ ] Test `App`, luki z T05: po udanym imporcie wybór złego pliku → `role="alert"` z błędem i pusty `role="status"`; fokus na „Eksportuj kopię”, storage uszkodzony, `refresh` → fokus na tym samym przycisku z `aria-disabled="true"`.
-- [ ] `npm run dev` (opis w raporcie): prawdziwe dane Consola zgodne z GitHubem; tryb offline w narzędziach przeglądarki → karty z ostatnimi danymi i komunikat; odświeżenie strony w ciągu 30 min → zero zapytań do `api.github.com`; drugie okno dostaje nowe dane bez odświeżania; całość klawiaturą z widocznym fokusem; 360 px bez poziomego przewijania.
+- [ ] `npm run dev` (opis w raporcie): prawdziwe dane Consola zgodne z GitHubem; tryb offline w narzędziach przeglądarki → karty z ostatnimi danymi i komunikat; odświeżenie strony w ciągu 30 min → zero zapytań o repo, których dane już są; drugie okno dostaje nowe dane bez odświeżania; całość klawiaturą z widocznym fokusem; 360 px bez poziomego przewijania.
 - [ ] CI zielone (oba joby) na SHA z raportu; zmienione tylko pliki z sekcji „Pliki”.
 
 ## Review Focus

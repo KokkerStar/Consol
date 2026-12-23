@@ -6,9 +6,13 @@
   --color-text: #0f172a;
   --color-text-muted: #475569;
   --color-focus: #1d4ed8;
+  --color-focus-hover: #1e40af;
   --color-link-bg: #f8fafc;
   --color-link-hover: #eef2ff;
   --color-link-text: #1e3a8a;
+  --color-error: #b91c1c;
+  --color-error-bg: #fef2f2;
+  --color-error-border: #fca5a5;
 
   --status-active-bg: #dbeafe;
   --status-active-text: #1e40af;
@@ -71,6 +75,17 @@ body {
   margin: 0.35rem 0 0;
   color: var(--color-text-muted);
   font-size: 0.95rem;
+}
+
+.app__error {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-error-border);
+  background-color: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: 0.95rem;
+  font-weight: 500;
 }
 
 .board {
@@ -175,6 +190,11 @@ body {
   color: var(--color-text);
 }
 
+.card__notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .card__changes {
   border-top: 1px solid var(--color-border);
   padding-top: 0.85rem;
@@ -221,36 +241,187 @@ body {
   color: var(--color-text-muted);
 }
 
-.card__links {
+.card__footer {
   margin-top: auto;
   padding-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.card__links {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.card__link {
+.card__link,
+.card__edit-button {
   display: inline-flex;
   align-items: center;
-  padding: 0.35rem 0.7rem;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.4rem 0.75rem;
   border-radius: var(--radius-link);
   border: 1px solid var(--color-border-strong);
   background-color: var(--color-link-bg);
   color: var(--color-link-text);
+  font: inherit;
   font-size: 0.84rem;
   font-weight: 600;
   text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease;
 }
 
-.card__link:hover {
+.card__edit-button {
+  margin-left: auto;
+}
+
+.card__link:hover,
+.card__edit-button:hover {
   background-color: var(--color-link-hover);
   border-color: var(--color-focus);
 }
 
-.card__link:focus-visible {
+.card__link:focus-visible,
+.card__edit-button:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+.edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.85rem;
+}
+
+.edit-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.edit-form__label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.edit-form__control {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-link);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  transition: border-color 0.15s ease;
+}
+
+.edit-form__control:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-color: var(--color-focus);
+}
+
+.edit-form__control[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.edit-form__textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+
+.edit-form__error {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--color-error);
+}
+
+.edit-form__alert {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-link);
+  border: 1px solid var(--color-error-border);
+  background-color: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.edit-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-link);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.btn--primary {
+  background-color: var(--color-focus);
+  border: 1px solid var(--color-focus);
+  color: #ffffff;
+}
+
+.btn--primary:hover {
+  background-color: var(--color-focus-hover);
+  border-color: var(--color-focus-hover);
+}
+
+.btn--secondary {
+  background-color: var(--color-link-bg);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-link-text);
+}
+
+.btn--secondary:hover {
+  background-color: var(--color-link-hover);
+  border-color: var(--color-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card__link,
+  .card__edit-button,
+  .edit-form__control,
+  .btn {
+    transition: none;
+  }
 }

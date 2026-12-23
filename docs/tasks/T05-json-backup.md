@@ -2,7 +2,7 @@
 
 ## Status
 
-approved · zaakceptowane przez Dawida 2026-12-23 · plan: [`T05-json-backup.plan.md`](T05-json-backup.plan.md)
+done · zmergowane w PR #11 (2026-12-23) · zaakceptowane przez Dawida 2026-12-23 · plan: [`T05-json-backup.plan.md`](T05-json-backup.plan.md)
 
 ## Cel
 

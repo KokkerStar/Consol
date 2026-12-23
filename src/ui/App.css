@@ -3,6 +3,7 @@
   --color-surface: #ffffff;
   --color-border: #e2e8f0;
   --color-border-strong: #cbd5e1;
+  --color-input-border: #64748b;
   --color-text: #0f172a;
   --color-text-muted: #475569;
   --color-focus: #1d4ed8;
@@ -11,6 +12,7 @@
   --color-link-hover: #eef2ff;
   --color-link-text: #1e3a8a;
   --color-error: #b91c1c;
+  --color-error-hover: #991b1b;
   --color-error-bg: #fef2f2;
   --color-error-border: #fca5a5;
 
@@ -77,6 +79,10 @@ body {
   font-size: 0.95rem;
 }
 
+.app__main:focus {
+  outline: none;
+}
+
 .app__error {
   margin: 0;
   padding: 1rem 1.25rem;
@@ -86,6 +92,57 @@ body {
   color: var(--color-error);
   font-size: 0.95rem;
   font-weight: 500;
+}
+
+.add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1rem 1.25rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.add-form__label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.add-form__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.65rem;
+}
+
+.add-form__input {
+  flex: 1 1 220px;
+}
+
+.add-form__submit {
+  flex: 0 0 auto;
+}
+
+.app__status {
+  margin: 0.5rem 0 1rem;
+  min-height: 1.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.board-empty {
+  margin: 0;
+  padding: 1.5rem 1.25rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
 }
 
 .board {
@@ -257,8 +314,16 @@ body {
   gap: 0.5rem;
 }
 
+.card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
 .card__link,
-.card__edit-button {
+.card__edit-button,
+.card__remove-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -279,8 +344,8 @@ body {
     border-color 0.15s ease;
 }
 
-.card__edit-button {
-  margin-left: auto;
+.card__remove-button {
+  color: var(--color-error);
 }
 
 .card__link:hover,
@@ -289,10 +354,42 @@ body {
   border-color: var(--color-focus);
 }
 
+.card__remove-button:hover {
+  background-color: var(--color-error-bg);
+  border-color: var(--color-error);
+}
+
 .card__link:focus-visible,
-.card__edit-button:focus-visible {
+.card__edit-button:focus-visible,
+.card__remove-button:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+.remove-confirm {
+  margin-top: auto;
+  padding: 0.85rem;
+  border-radius: var(--radius-link);
+  border: 1px solid var(--color-error-border);
+  background-color: var(--color-error-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.remove-confirm__prompt {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.remove-confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .edit-form {
@@ -323,12 +420,12 @@ body {
   min-width: 0;
   min-height: 44px;
   padding: 0.5rem 0.65rem;
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-input-border);
   border-radius: var(--radius-link);
   background-color: var(--color-surface);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.92rem;
+  font-size: 1rem;
   line-height: 1.4;
   transition: border-color 0.15s ease;
 }
@@ -417,9 +514,21 @@ body {
   border-color: var(--color-focus);
 }
 
+.btn--danger {
+  background-color: var(--color-error);
+  border: 1px solid var(--color-error);
+  color: #ffffff;
+}
+
+.btn--danger:hover {
+  background-color: var(--color-error-hover);
+  border-color: var(--color-error-hover);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card__link,
   .card__edit-button,
+  .card__remove-button,
   .edit-form__control,
   .btn {
     transition: none;

@@ -69,3 +69,18 @@ export function createMemoryStorage(initial?: Record<string, string>): StorageLi
     },
   };
 }
+
+/** Zwraca storage z `get`; gdy `get` rzuci wyjątek, zwraca StorageLike, którego obie metody rzucają. */
+export function openStorage(get: () => StorageLike): StorageLike {
+  try {
+    return get();
+  } catch (error) {
+    const fail = (): never => {
+      throw error;
+    };
+    return {
+      getItem: fail,
+      setItem: fail,
+    };
+  }
+}

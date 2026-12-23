@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import type { UpdateResult } from '../app/projectService';
+import type { RemoveResult, UpdateResult } from '../app/projectService';
 import { latestChanges, safeHttpsUrl, STATUS_LABELS, type Project } from '../domain/project';
 import type { ProjectEditInput } from '../domain/projectEdit';
 import { ProjectEditForm } from './ProjectEditForm';
+import { RemoveConfirm } from './RemoveConfirm';
 
 type LinkEntry = {
   label: string;
   href: string;
 };
+
+type CardMode = 'view' | 'edit' | 'confirmRemove';
 
 function getSafeLinks(project: Project): LinkEntry[] {
   const candidates: Array<{ label: string; url: string | null }> = [
@@ -29,32 +32,45 @@ function getSafeLinks(project: Project): LinkEntry[] {
 export function ProjectCard({
   project,
   onSave,
+  onRemove,
 }: {
   project: Project;
   onSave: (input: ProjectEditInput) => UpdateResult;
+  onRemove: () => RemoveResult;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [mode, setMode] = useState<CardMode>('view');
   const editButtonRef = useRef<HTMLButtonElement>(null);
-  const restoreFocusRef = useRef(false);
+  const removeButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef<'edit' | 'remove' | null>(null);
 
   useEffect(() => {
-    if (!editing && restoreFocusRef.current) {
-      restoreFocusRef.current = false;
-      editButtonRef.current?.focus();
+    if (mode === 'view' && restoreFocusRef.current !== null) {
+      const target = restoreFocusRef.current;
+      restoreFocusRef.current = null;
+      if (target === 'edit') {
+        editButtonRef.current?.focus();
+      } else {
+        removeButtonRef.current?.focus();
+      }
     }
-  }, [editing]);
+  }, [mode]);
 
   const headingId = `project-${project.id}`;
-  const changesHeadingId = `project-${project.id}-changes`;
+  const changesHeadingId = `changes-${project.id}`;
   const changes = latestChanges(project);
   const links = getSafeLinks(project);
   const stageText = project.stage.trim() ? project.stage : '—';
   const nextStepText = project.nextStep.trim() ? project.nextStep : '—';
   const hasNotes = project.notes.trim().length > 0;
 
-  function handleDone() {
-    restoreFocusRef.current = true;
-    setEditing(false);
+  function handleDoneEdit() {
+    restoreFocusRef.current = 'edit';
+    setMode('view');
+  }
+
+  function handleCancelRemove() {
+    restoreFocusRef.current = 'remove';
+    setMode('view');
   }
 
   return (
@@ -66,8 +82,8 @@ export function ProjectCard({
         <span className={`status status--${project.status}`}>{STATUS_LABELS[project.status]}</span>
       </header>
 
-      {editing ? (
-        <ProjectEditForm project={project} onSave={onSave} onDone={handleDone} />
+      {mode === 'edit' ? (
+        <ProjectEditForm project={project} onSave={onSave} onDone={handleDoneEdit} />
       ) : (
         <>
           <dl className="card__meta">
@@ -107,32 +123,47 @@ export function ProjectCard({
             )}
           </section>
 
-          <div className="card__footer">
-            {links.length > 0 ? (
-              <div className="card__links">
-                {links.map((link) => (
-                  <a
-                    key={link.label}
-                    className="card__link"
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {link.label}
-                  </a>
-                ))}
+          {mode === 'confirmRemove' ? (
+            <RemoveConfirm name={project.name} onConfirm={onRemove} onCancel={handleCancelRemove} />
+          ) : (
+            <div className="card__footer">
+              {links.length > 0 ? (
+                <div className="card__links">
+                  {links.map((link) => (
+                    <a
+                      key={link.label}
+                      className="card__link"
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+              <div className="card__actions">
+                <button
+                  ref={editButtonRef}
+                  type="button"
+                  className="card__edit-button"
+                  aria-label={`Edytuj ${project.name}`}
+                  onClick={() => setMode('edit')}
+                >
+                  Edytuj
+                </button>
+                <button
+                  ref={removeButtonRef}
+                  type="button"
+                  className="card__remove-button"
+                  aria-label={`Usuń ${project.name}`}
+                  onClick={() => setMode('confirmRemove')}
+                >
+                  Usuń
+                </button>
               </div>
-            ) : null}
-            <button
-              ref={editButtonRef}
-              type="button"
-              className="card__edit-button"
-              aria-label={`Edytuj ${project.name}`}
-              onClick={() => setEditing(true)}
-            >
-              Edytuj
-            </button>
-          </div>
+            </div>
+          )}
         </>
       )}
     </article>

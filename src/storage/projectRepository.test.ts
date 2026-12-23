@@ -3,6 +3,7 @@ import { seedProjects } from '../domain/seedProjects';
 import {
   createMemoryStorage,
   createProjectRepository,
+  openStorage,
   STORAGE_KEY,
   type StorageLike,
 } from './projectRepository';
@@ -42,6 +43,23 @@ describe('createProjectRepository', () => {
 
   it('returns error when getItem throws and false when setItem throws', () => {
     const repository = createProjectRepository(throwingStorage);
+    expect(repository.load()).toEqual({ kind: 'error' });
+    expect(repository.save(seedProjects)).toBe(false);
+  });
+});
+
+describe('openStorage', () => {
+  it('returns the storage it can open', () => {
+    const storage = createMemoryStorage();
+    expect(openStorage(() => storage)).toBe(storage);
+  });
+
+  it('turns a blocked storage into read and save errors', () => {
+    const repository = createProjectRepository(
+      openStorage(() => {
+        throw new Error('SecurityError');
+      }),
+    );
     expect(repository.load()).toEqual({ kind: 'error' });
     expect(repository.save(seedProjects)).toBe(false);
   });

@@ -1,4 +1,5 @@
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { GithubService, RefreshSummary } from '../app/githubService';
 import type {
   AddResult,
   ExportResult,
@@ -7,6 +8,7 @@ import type {
   RemoveResult,
   UpdateResult,
 } from '../app/projectService';
+import { parseRepoRef, projectRepos, repoKey } from '../domain/github';
 import type { Project } from '../domain/project';
 import type { ProjectEditInput } from '../domain/projectEdit';
 import {
@@ -20,11 +22,26 @@ import { AddProjectForm } from './AddProjectForm';
 import './App.css';
 import { BackupPanel } from './BackupPanel';
 import { downloadTextFile } from './downloadTextFile';
+import { GithubBar } from './GithubBar';
+import { GithubSection } from './GithubSection';
 import { ProjectCard } from './ProjectCard';
 import { StatusFilterBar } from './StatusFilterBar';
 
-export function App({ service }: { service: ProjectService }) {
+function refreshMessage({ failed, stopped }: RefreshSummary): string {
+  if (stopped === 'rateLimited') {
+    return 'GitHub ograniczył liczbę zapytań. Pokazuję ostatnio pobrane dane.';
+  }
+  if (stopped === 'network') {
+    return 'Brak połączenia z GitHubem. Pokazuję ostatnio pobrane dane.';
+  }
+  return failed > 0
+    ? `Odświeżono dane z GitHuba. Repo z błędem: ${failed}.`
+    : 'Odświeżono dane z GitHuba.';
+}
+
+export function App({ service, github }: { service: ProjectService; github: GithubService }) {
   const state = useSyncExternalStore(service.subscribe, service.getState);
+  const githubState = useSyncExternalStore(github.subscribe, github.getState);
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [drafts, setDrafts] = useState<ReadonlyMap<string, Project>>(() => new Map());
   const [statusMessage, setStatusMessage] = useState('');
@@ -33,6 +50,29 @@ export function App({ service }: { service: ProjectService }) {
   if (state.kind === 'error' && (drafts.size > 0 || statusMessage !== '')) {
     setDrafts(new Map());
     setStatusMessage('');
+  }
+
+  const repos = state.kind === 'ready' ? projectRepos(state.projects) : [];
+  // Tekst, nie tablica: nowa tablica przy każdym renderze pytałaby GitHuba bez końca.
+  const repoSet = repos.map(repoKey).sort().join(' ');
+
+  useEffect(() => {
+    const current = service.getState();
+    if (repoSet !== '' && current.kind === 'ready') {
+      void github.refreshStale(projectRepos(current.projects));
+    }
+  }, [service, github, repoSet]);
+
+  async function handleGithubRefresh() {
+    setStatusMessage('');
+    setStatusMessage(refreshMessage(await github.refreshAll(repos)));
+  }
+
+  function renderGithub(project: Project) {
+    const repo = parseRepoRef(project.links.repo);
+    return repo === null ? null : (
+      <GithubSection repo={repo} entry={githubState.entries.get(repoKey(repo)) ?? null} />
+    );
   }
 
   function handleFilterChange(nextFilter: StatusFilter) {
@@ -172,7 +212,15 @@ export function App({ service }: { service: ProjectService }) {
           editing={drafts.size > 0}
           onExport={handleExport}
           onImport={handleImport}
+          onAttempt={() => setStatusMessage('')}
         />
+        {repos.length > 0 ? (
+          <GithubBar
+            loading={githubState.loading}
+            blockedUntil={githubState.blockedUntil}
+            onRefresh={handleGithubRefresh}
+          />
+        ) : null}
         <p role="status" className="app__status">
           {statusMessage}
         </p>
@@ -199,7 +247,9 @@ export function App({ service }: { service: ProjectService }) {
                   onSave={(input) => handleSave(project, input)}
                   onRemove={() => handleRemove(project)}
                   onEditingChange={(editing) => handleEditingChange(project, editing)}
-                />
+                >
+                  {renderGithub(project)}
+                </ProjectCard>
               </li>
             ))}
           </ul>

@@ -1,12 +1,16 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { createGithubService } from './app/githubService';
 import { createProjectService } from './app/projectService';
 import { formatLocalDate } from './domain/projectEdit';
 import { seedProjects } from './domain/seedProjects';
+import { createGithubClient } from './github/githubClient';
+import { createGithubCache, GITHUB_CACHE_KEY } from './storage/githubCache';
 import { createProjectRepository, openStorage, STORAGE_KEY } from './storage/projectRepository';
 import { App } from './ui/App';
 
-const repository = createProjectRepository(openStorage(() => window.localStorage));
+const storage = openStorage(() => window.localStorage);
+const repository = createProjectRepository(storage);
 const service = createProjectService({
   repository,
   seed: seedProjects,
@@ -14,14 +18,26 @@ const service = createProjectService({
   today: () => formatLocalDate(new Date()),
 });
 
+const github = createGithubService({
+  client: createGithubClient({
+    fetch: (...args) => window.fetch(...args),
+    now: () => Date.now(),
+  }),
+  cache: createGithubCache(storage),
+  now: () => Date.now(),
+});
+
 window.addEventListener('storage', (event) => {
   if (event.key === STORAGE_KEY || event.key === null) {
     service.refresh();
+  }
+  if (event.key === GITHUB_CACHE_KEY || event.key === null) {
+    github.reload();
   }
 });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App service={service} />
+    <App service={service} github={github} />
   </StrictMode>,
 );

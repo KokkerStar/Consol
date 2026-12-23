@@ -25,8 +25,9 @@ function setup({
 } = {}) {
   const onExport = vi.fn(() => exportResult);
   const onImport = vi.fn<(projects: readonly Project[]) => ImportResult>(() => importResult);
-  render(<BackupPanel {...{ boardCount, editing, onExport, onImport }} />);
-  return { user: userEvent.setup(), onExport, onImport };
+  const onAttempt = vi.fn();
+  render(<BackupPanel {...{ boardCount, editing, onExport, onImport, onAttempt }} />);
+  return { user: userEvent.setup(), onExport, onImport, onAttempt };
 }
 
 describe('BackupPanel', () => {
@@ -118,11 +119,22 @@ describe('BackupPanel', () => {
   });
 
   it('offers only the import when stored data is unreadable', async () => {
-    const { user } = setup({ boardCount: null });
-    expect(screen.queryByRole('button', { name: 'Eksportuj kopię' })).toBeNull();
+    const { user, onExport } = setup({ boardCount: null });
+    expect(button('Eksportuj kopię').getAttribute('aria-disabled')).toBe('true');
+    await user.click(button('Eksportuj kopię'));
+    expect(onExport).not.toHaveBeenCalled();
     await user.upload(input(), file(validText));
     await screen.findByRole('group', {
       name: 'Kopia z 2026-12-23, liczba projektów: 3. Import zastąpi nieczytelny zapis w tej przeglądarce. Tej operacji nie można cofnąć.',
     });
+  });
+
+  it('reports every import attempt that replaces an earlier message', async () => {
+    const { user, onAttempt } = setup({ editing: true });
+    await user.upload(input(), file(validText));
+    await screen.findByRole('group');
+    expect(onAttempt).toHaveBeenCalledTimes(1);
+    await user.click(button('Zastąp projekty'));
+    expect(onAttempt).toHaveBeenCalledTimes(2);
   });
 });

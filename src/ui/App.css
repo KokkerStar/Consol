@@ -207,6 +207,20 @@ body {
   gap: 0.5rem;
 }
 
+.github-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.github-bar__limit {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--color-text-muted);
+}
+
 .app__status {
   margin: 0.5rem 0 1rem;
   min-height: 1.5rem;
@@ -389,6 +403,92 @@ body {
   margin: 0;
   font-size: 0.9rem;
   color: var(--color-text-muted);
+}
+
+.github {
+  font-size: 0.84rem;
+}
+
+.github__subtitle {
+  margin: 0.65rem 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.github__item {
+  line-height: 1.45;
+}
+
+.github__date {
+  display: block;
+}
+
+.github__link {
+  border-radius: 2px;
+  color: var(--color-link-text);
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.github__link:hover {
+  text-decoration: underline;
+}
+
+.github__link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.github__badge {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.github__badge--passed {
+  background-color: var(--status-done-bg);
+  color: var(--status-done-text);
+}
+
+.github__badge--failed {
+  background-color: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.github__badge--running {
+  background-color: var(--status-almostDone-bg);
+  color: var(--status-almostDone-text);
+}
+
+.github__badge--draft {
+  background-color: var(--status-idea-bg);
+  color: var(--status-idea-text);
+}
+
+.github__note,
+.github__more {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.github__more {
+  margin-top: 0.35rem;
+}
+
+.github__fetched {
+  margin-top: 0.65rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.github__error {
+  margin: 0;
+  color: var(--color-error);
+  font-weight: 500;
 }
 
 .card__footer {

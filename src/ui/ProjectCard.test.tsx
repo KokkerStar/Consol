@@ -310,4 +310,22 @@ describe('ProjectCard', () => {
     await user.click(screen.getByRole('button', { name: 'Anuluj' }));
     expect(onEditingChange.mock.calls).toEqual([[true], [false]]);
   });
+
+  it('shows extra content in the view and hides it while editing', async () => {
+    const user = userEvent.setup();
+    render(
+      <ProjectCard
+        project={makeProject()}
+        removed={false}
+        onSave={okSave}
+        onRemove={okRemove}
+        onEditingChange={() => {}}
+      >
+        <p>Dodatek</p>
+      </ProjectCard>,
+    );
+    expect(screen.getByText('Dodatek')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Edytuj Menu' }));
+    expect(screen.queryByText('Dodatek')).toBeNull();
+  });
 });

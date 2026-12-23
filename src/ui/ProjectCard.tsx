@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { RemoveResult, UpdateResult } from '../app/projectService';
 import { latestChanges, safeHttpsUrl, STATUS_LABELS, type Project } from '../domain/project';
 import type { ProjectEditInput } from '../domain/projectEdit';
@@ -35,12 +35,15 @@ export function ProjectCard({
   onSave,
   onRemove,
   onEditingChange,
+  children,
 }: {
   project: Project;
   removed: boolean;
   onSave: (input: ProjectEditInput) => UpdateResult;
   onRemove: () => RemoveResult;
   onEditingChange: (editing: boolean) => void;
+  /** Dodatkowa sekcja widoku, ukryta w trybie edycji. */
+  children?: ReactNode;
 }) {
   const [mode, setMode] = useState<CardMode>('view');
   const editButtonRef = useRef<HTMLButtonElement>(null);
@@ -137,6 +140,8 @@ export function ProjectCard({
               <p className="card__empty">—</p>
             )}
           </section>
+
+          {children}
 
           {mode === 'confirmRemove' ? (
             <RemoveConfirm name={project.name} onConfirm={onRemove} onCancel={handleCancelRemove} />

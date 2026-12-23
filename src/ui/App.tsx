@@ -27,12 +27,15 @@ import { GithubSection } from './GithubSection';
 import { ProjectCard } from './ProjectCard';
 import { StatusFilterBar } from './StatusFilterBar';
 
-function refreshMessage({ failed, stopped }: RefreshSummary): string {
+function refreshMessage({ updated, failed, stopped }: RefreshSummary): string {
   if (stopped === 'rateLimited') {
     return 'GitHub ograniczył liczbę zapytań. Pokazuję ostatnio pobrane dane.';
   }
   if (stopped === 'network') {
     return 'Brak połączenia z GitHubem. Pokazuję ostatnio pobrane dane.';
+  }
+  if (failed > 0 && updated === 0) {
+    return 'Nie udało się odświeżyć danych z GitHuba. Pokazuję ostatnio pobrane dane.';
   }
   return failed > 0
     ? `Odświeżono dane z GitHuba. Repo z błędem: ${failed}.`

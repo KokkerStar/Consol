@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createProjectService } from '../app/projectService';
+import { parseBackup, serializeBackup } from '../domain/backup';
 import type { Project } from '../domain/project';
 import { toEditInput } from '../domain/projectEdit';
 import { seedProjects } from '../domain/seedProjects';
@@ -13,8 +14,14 @@ import {
   type StorageLike,
 } from '../storage/projectRepository';
 import { App } from './App';
+import { downloadTextFile } from './downloadTextFile';
 
-afterEach(cleanup);
+vi.mock('./downloadTextFile', () => ({ downloadTextFile: vi.fn() }));
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
 function makeService(storage: StorageLike) {
   return createProjectService({
@@ -303,5 +310,86 @@ describe('App — status filter', () => {
     await user.keyboard('{Escape}');
     expect(names()).not.toContain('Menu');
     expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
+});
+
+describe('App — backup', () => {
+  const names = () => screen.queryAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+  const button = (name: string) => screen.getByRole('button', { name });
+  const stage = () => screen.getByLabelText<HTMLInputElement>('Etap');
+  const status = () => screen.getByRole('status').textContent;
+  const seedRaw = JSON.stringify({ version: 1, projects: seedProjects });
+  const imported = seedProjects.filter((p) => p.id === 'menu' || p.id === 'ideas');
+
+  function setup(raw = seedRaw) {
+    const storage = createMemoryStorage({ [STORAGE_KEY]: raw });
+    const service = makeService(storage);
+    const other = makeService(storage);
+    render(<App service={service} />);
+    return { user: userEvent.setup(), storage, service, other };
+  }
+
+  async function chooseBackup(user: ReturnType<typeof userEvent.setup>) {
+    const file = new File([serializeBackup(imported, 1000)], 'kopia.json');
+    await user.upload(screen.getByLabelText('Plik kopii'), file);
+    await screen.findByRole('button', { name: 'Zastąp projekty' });
+  }
+
+  async function typeStage(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(button('Edytuj Menu'));
+    await user.clear(stage());
+    await user.type(stage(), 'Niezapisane');
+  }
+
+  it('downloads a backup that can be imported', async () => {
+    const { user } = setup();
+    await user.click(button('Eksportuj kopię'));
+    expect(downloadTextFile).toHaveBeenCalledTimes(1);
+    const [fileName, text] = vi.mocked(downloadTextFile).mock.calls[0]!;
+    expect(fileName).toBe('consol-kopia-2026-12-20.json');
+    expect(parseBackup(text)).toMatchObject({ ok: true, backup: { projects: seedProjects } });
+    expect(status()).toBe('Przygotowano plik „consol-kopia-2026-12-20.json”.');
+  });
+
+  it('replaces the board, resets the filter and survives a remount', async () => {
+    const { user, storage } = setup();
+    await user.click(button('Aktywne 2'));
+    await chooseBackup(user);
+    await user.click(button('Zastąp projekty'));
+    expect(names()).toEqual(['Menu', 'Ideas']);
+    expect(button('Wszystkie 2').getAttribute('aria-pressed')).toBe('true');
+    expect(status()).toBe('Zaimportowano kopię. Liczba projektów: 2.');
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+    cleanup();
+    render(<App service={makeService(storage)} />);
+    expect(names()).toEqual(['Menu', 'Ideas']);
+  });
+
+  it('does not import while an edit form is open', async () => {
+    const { user, storage } = setup();
+    await typeStage(user);
+    await chooseBackup(user);
+    await user.click(button('Zastąp projekty'));
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Najpierw zapisz albo zamknij otwarte formularze edycji.',
+    );
+    expect(stage().value).toBe('Niezapisane');
+    expect(storage.getItem(STORAGE_KEY)).toBe(seedRaw);
+    const form = screen.getByRole('form', { name: 'Edycja: Menu' });
+    await user.click(within(form).getByRole('button', { name: 'Anuluj' }));
+    await user.click(button('Zastąp projekty'));
+    expect(names()).toEqual(['Menu', 'Ideas']);
+  });
+
+  it('overwrites unreadable data only after confirmation', async () => {
+    const { user, storage } = setup('{');
+    await chooseBackup(user);
+    await user.click(button('Anuluj'));
+    expect(storage.getItem(STORAGE_KEY)).toBe('{');
+    await chooseBackup(user);
+    await user.click(button('Zastąp projekty'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(names()).toEqual(['Menu', 'Ideas']);
+    expect(status()).toBe('Zaimportowano kopię. Liczba projektów: 2.');
   });
 });

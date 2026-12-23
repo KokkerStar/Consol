@@ -10,8 +10,7 @@ export type ConsolBackup = {
 
 export type BackupError = 'notBackup' | 'newerVersion' | 'invalidData';
 export type ParseBackupResult =
-  | { ok: true; backup: ConsolBackup }
-  | { ok: false; error: BackupError };
+  { ok: true; backup: ConsolBackup } | { ok: false; error: BackupError };
 
 const FORMAT = 'consol-backup';
 const VERSION = 1;

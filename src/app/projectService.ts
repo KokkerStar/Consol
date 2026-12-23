@@ -21,8 +21,7 @@ export type AddResult =
 export type RemoveResult = { ok: true } | { ok: false; reason: 'saveFailed' };
 
 export type ExportResult =
-  | { ok: true; fileName: string; text: string }
-  | { ok: false; reason: 'readFailed' };
+  { ok: true; fileName: string; text: string } | { ok: false; reason: 'readFailed' };
 
 export type ImportResult = { ok: true } | { ok: false; reason: 'saveFailed' };
 

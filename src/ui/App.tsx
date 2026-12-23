@@ -1,5 +1,12 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
-import type { AddResult, ProjectService, RemoveResult, UpdateResult } from '../app/projectService';
+import type {
+  AddResult,
+  ExportResult,
+  ImportResult,
+  ProjectService,
+  RemoveResult,
+  UpdateResult,
+} from '../app/projectService';
 import type { Project } from '../domain/project';
 import type { ProjectEditInput } from '../domain/projectEdit';
 import {
@@ -11,6 +18,8 @@ import {
 } from '../domain/statusFilter';
 import { AddProjectForm } from './AddProjectForm';
 import './App.css';
+import { BackupPanel } from './BackupPanel';
+import { downloadTextFile } from './downloadTextFile';
 import { ProjectCard } from './ProjectCard';
 import { StatusFilterBar } from './StatusFilterBar';
 
@@ -21,8 +30,9 @@ export function App({ service }: { service: ProjectService }) {
   const [statusMessage, setStatusMessage] = useState('');
   const mainRef = useRef<HTMLElement>(null);
 
-  if (state.kind === 'error' && drafts.size > 0) {
+  if (state.kind === 'error' && (drafts.size > 0 || statusMessage !== '')) {
     setDrafts(new Map());
+    setStatusMessage('');
   }
 
   function handleFilterChange(nextFilter: StatusFilter) {
@@ -107,6 +117,29 @@ export function App({ service }: { service: ProjectService }) {
     return result;
   }
 
+  function handleExport(): ExportResult {
+    const result = service.exportBackup();
+    if (result.ok) {
+      downloadTextFile(result.fileName, result.text);
+      setStatusMessage(`Przygotowano plik „${result.fileName}”.`);
+    } else {
+      setStatusMessage('');
+    }
+    return result;
+  }
+
+  function handleImport(projects: readonly Project[]): ImportResult {
+    const result = service.importBackup(projects);
+    if (result.ok) {
+      setFilter('all');
+      setStatusMessage(`Zaimportowano kopię. Liczba projektów: ${projects.length}.`);
+      mainRef.current?.focus({ preventScroll: true });
+    } else {
+      setStatusMessage('');
+    }
+    return result;
+  }
+
   const serviceProjectIds =
     state.kind === 'ready' ? new Set(state.projects.map((p) => p.id)) : null;
   const counts = state.kind === 'ready' ? countByFilter(state.projects) : null;
@@ -128,45 +161,48 @@ export function App({ service }: { service: ProjectService }) {
       <main ref={mainRef} tabIndex={-1} className="app__main">
         {state.kind === 'error' ? (
           <p role="alert" className="app__error">
-            Nie udało się odczytać zapisanych danych. Dane w przeglądarce zostały bez zmian.
+            Nie udało się odczytać zapisanych danych. Dane w przeglądarce zostały bez zmian. Możesz
+            odtworzyć tablicę z pliku kopii.
           </p>
         ) : (
-          <>
-            <AddProjectForm onAdd={handleAdd} />
-            <p role="status" className="app__status">
-              {statusMessage}
-            </p>
-            {visibleProjects.length === 0 ? (
-              state.projects.length === 0 ? (
-                <p className="board-empty">
-                  Brak projektów. Wpisz nazwę powyżej i wybierz „Dodaj”.
-                </p>
-              ) : (
-                <div className="board-empty board-empty--filter">
-                  <p className="board-empty__text">
-                    Brak projektów w filtrze „{FILTER_LABELS[filter]}”.
-                  </p>
-                  <button type="button" className="btn btn--secondary" onClick={handleShowAll}>
-                    Pokaż wszystkie
-                  </button>
-                </div>
-              )
-            ) : (
-              <ul className="board">
-                {visibleProjects.map((project) => (
-                  <li key={project.id} className="board__item">
-                    <ProjectCard
-                      project={project}
-                      removed={serviceProjectIds !== null && !serviceProjectIds.has(project.id)}
-                      onSave={(input) => handleSave(project, input)}
-                      onRemove={() => handleRemove(project)}
-                      onEditingChange={(editing) => handleEditingChange(project, editing)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
+          <AddProjectForm onAdd={handleAdd} />
+        )}
+        <BackupPanel
+          boardCount={state.kind === 'ready' ? state.projects.length : null}
+          editing={drafts.size > 0}
+          onExport={handleExport}
+          onImport={handleImport}
+        />
+        <p role="status" className="app__status">
+          {statusMessage}
+        </p>
+        {state.kind === 'error' ? null : visibleProjects.length === 0 ? (
+          state.projects.length === 0 ? (
+            <p className="board-empty">Brak projektów. Wpisz nazwę powyżej i wybierz „Dodaj”.</p>
+          ) : (
+            <div className="board-empty board-empty--filter">
+              <p className="board-empty__text">
+                Brak projektów w filtrze „{FILTER_LABELS[filter]}”.
+              </p>
+              <button type="button" className="btn btn--secondary" onClick={handleShowAll}>
+                Pokaż wszystkie
+              </button>
+            </div>
+          )
+        ) : (
+          <ul className="board">
+            {visibleProjects.map((project) => (
+              <li key={project.id} className="board__item">
+                <ProjectCard
+                  project={project}
+                  removed={serviceProjectIds !== null && !serviceProjectIds.has(project.id)}
+                  onSave={(input) => handleSave(project, input)}
+                  onRemove={() => handleRemove(project)}
+                  onEditingChange={(editing) => handleEditingChange(project, editing)}
+                />
+              </li>
+            ))}
+          </ul>
         )}
       </main>
     </div>

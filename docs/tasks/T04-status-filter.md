@@ -2,7 +2,7 @@
 
 ## Status
 
-approved · zaakceptowane przez Dawida 2026-12-23 · plan: [`T04-status-filter.plan.md`](T04-status-filter.plan.md)
+done · zmergowane w PR #9 (2026-12-23) · zaakceptowane przez Dawida 2026-12-23 · plan: [`T04-status-filter.plan.md`](T04-status-filter.plan.md)
 
 ## Cel
 

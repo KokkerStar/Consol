@@ -393,3 +393,33 @@ describe('App — backup', () => {
     expect(status()).toBe('Zaimportowano kopię. Liczba projektów: 2.');
   });
 });
+
+describe('App — messages and focus after T05', () => {
+  const button = (name: string) => screen.getByRole('button', { name });
+  const status = () => screen.getByRole('status').textContent;
+
+  it('clears the old message when a bad file is chosen', async () => {
+    const user = userEvent.setup();
+    render(<App service={makeService(createMemoryStorage())} />);
+    const input = screen.getByLabelText('Plik kopii');
+    await user.upload(input, new File([serializeBackup(seedProjects, 1000)], 'kopia.json'));
+    await user.click(await screen.findByRole('button', { name: 'Zastąp projekty' }));
+    expect(status()).toBe('Zaimportowano kopię. Liczba projektów: 5.');
+    await user.upload(input, new File(['{'], 'zly.json'));
+    expect((await screen.findByRole('alert')).textContent).toBe('To nie jest plik kopii Consola.');
+    expect(status()).toBe('');
+  });
+
+  it('keeps focus on the export button when another window breaks the data', () => {
+    const storage = createMemoryStorage();
+    const service = makeService(storage);
+    render(<App service={service} />);
+    const exportButton = button('Eksportuj kopię');
+    exportButton.focus();
+    storage.setItem(STORAGE_KEY, '{');
+    act(() => service.refresh());
+    expect(button('Eksportuj kopię')).toBe(exportButton);
+    expect(document.activeElement).toBe(exportButton);
+    expect(exportButton.getAttribute('aria-disabled')).toBe('true');
+  });
+});

@@ -172,6 +172,7 @@ export function App({ service }: { service: ProjectService }) {
           editing={drafts.size > 0}
           onExport={handleExport}
           onImport={handleImport}
+          onAttempt={() => setStatusMessage('')}
         />
         <p role="status" className="app__status">
           {statusMessage}

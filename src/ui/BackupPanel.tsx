@@ -30,6 +30,7 @@ export function BackupPanel({
   editing,
   onExport,
   onImport,
+  onAttempt,
 }: {
   /** null = stan error */
   boardCount: number | null;
@@ -37,6 +38,8 @@ export function BackupPanel({
   editing: boolean;
   onExport: () => ExportResult;
   onImport: (projects: readonly Project[]) => ImportResult;
+  /** Próba importu, po której wcześniejszy komunikat aplikacji jest nieaktualny. */
+  onAttempt: () => void;
 }) {
   const [preview, setPreview] = useState<ConsolBackup | null>(null);
   const [error, setError] = useState<PanelError | null>(null);
@@ -53,6 +56,9 @@ export function BackupPanel({
   }, [preview]);
 
   function handleExport() {
+    if (boardCount === null) {
+      return;
+    }
     const result = onExport();
     setError(result.ok ? null : result.reason);
   }
@@ -70,6 +76,7 @@ export function BackupPanel({
     const readId = lastReadRef.current;
     setPreview(null);
     setError(null);
+    onAttempt();
 
     let text: string | null;
     try {
@@ -108,6 +115,7 @@ export function BackupPanel({
 
   function handleConfirm(backup: ConsolBackup) {
     if (editing) {
+      onAttempt();
       setError('editing');
       return;
     }
@@ -130,11 +138,14 @@ export function BackupPanel({
   return (
     <section aria-label="Kopia danych" className="backup" onKeyDown={handleKeyDown}>
       <div className="backup__actions">
-        {boardCount !== null ? (
-          <button type="button" className="btn btn--secondary" onClick={handleExport}>
-            Eksportuj kopię
-          </button>
-        ) : null}
+        <button
+          type="button"
+          className="btn btn--secondary"
+          aria-disabled={boardCount === null ? true : undefined}
+          onClick={handleExport}
+        >
+          Eksportuj kopię
+        </button>
         <button
           ref={importButtonRef}
           type="button"

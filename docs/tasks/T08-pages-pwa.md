@@ -2,7 +2,7 @@
 
 ## Status
 
-approved · zaakceptowane przez Dawida 2026-12-23 · plan: [`T08-pages-pwa.plan.md`](T08-pages-pwa.plan.md)
+approved · kod zmergowany w PR #15 i opublikowany (2026-12-23); `done` po przeniesieniu projektów i teście na telefonie · zaakceptowane przez Dawida 2026-12-23 · plan: [`T08-pages-pwa.plan.md`](T08-pages-pwa.plan.md)
 
 ## Cel
 

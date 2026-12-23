@@ -1,9 +1,11 @@
-import { sortProjects, type Project } from '../domain/project';
+import { useSyncExternalStore } from 'react';
+import type { ProjectService } from '../app/projectService';
+import { sortProjects } from '../domain/project';
 import './App.css';
 import { ProjectCard } from './ProjectCard';
 
-export function App({ projects }: { projects: readonly Project[] }) {
-  const sorted = sortProjects(projects);
+export function App({ service }: { service: ProjectService }) {
+  const state = useSyncExternalStore(service.subscribe, service.getState);
 
   return (
     <div className="app">
@@ -13,13 +15,22 @@ export function App({ projects }: { projects: readonly Project[] }) {
       </header>
 
       <main>
-        <ul className="board">
-          {sorted.map((project) => (
-            <li key={project.id} className="board__item">
-              <ProjectCard project={project} />
-            </li>
-          ))}
-        </ul>
+        {state.kind === 'error' ? (
+          <p role="alert" className="app__error">
+            Nie udało się odczytać zapisanych danych. Dane w przeglądarce zostały bez zmian.
+          </p>
+        ) : (
+          <ul className="board">
+            {sortProjects(state.projects).map((project) => (
+              <li key={project.id} className="board__item">
+                <ProjectCard
+                  project={project}
+                  onSave={(input) => service.updateProject(project.id, input)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
       </main>
     </div>
   );

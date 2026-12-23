@@ -23,6 +23,15 @@ export type Project = {
   updatedAt: number;
 };
 
+export const LIMITS = {
+  name: 60,
+  stage: 120,
+  nextStep: 200,
+  notes: 2000,
+  changeText: 200,
+  recentChanges: 10,
+} as const;
+
 export const STATUS_ORDER: readonly ProjectStatus[] = ['active', 'almostDone', 'idea', 'done'];
 
 export const STATUS_LABELS: Record<ProjectStatus, string> = {

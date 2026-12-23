@@ -2,7 +2,7 @@
 
 ## Status
 
-approved · zaakceptowane przez Dawida 2026-12-23 · plan: [`T03-add-remove-project.plan.md`](T03-add-remove-project.plan.md)
+done · zmergowane w PR #7 (2026-12-23) · zaakceptowane przez Dawida 2026-12-23 · plan: [`T03-add-remove-project.plan.md`](T03-add-remove-project.plan.md)
 
 ## Cel
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UpdateResult } from '../app/projectService';
@@ -25,7 +25,7 @@ function setup(result: UpdateResult) {
   const user = userEvent.setup();
   const onSave = vi.fn<(input: ProjectEditInput) => UpdateResult>(() => result);
   const onDone = vi.fn();
-  render(<ProjectEditForm project={project} onSave={onSave} onDone={onDone} />);
+  render(<ProjectEditForm project={project} removed={false} onSave={onSave} onDone={onDone} />);
   return { user, onSave, onDone };
 }
 
@@ -78,5 +78,41 @@ describe('ProjectEditForm', () => {
     );
     expect((screen.getByLabelText('Notatki') as HTMLTextAreaElement).value).toBe('ważne');
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it('keeps text and focus but blocks saving once the project is removed', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn((): UpdateResult => ({ ok: true }));
+    const onDone = vi.fn();
+    const props = { project, onSave, onDone };
+    const { rerender } = render(<ProjectEditForm {...props} removed={false} />);
+    const stage = screen.getByLabelText<HTMLInputElement>('Etap');
+    await user.clear(stage);
+    await user.type(stage, 'Niezapisane');
+
+    rerender(<ProjectEditForm {...props} removed />);
+
+    expect(stage.isConnected).toBe(true);
+    expect(stage.value).toBe('Niezapisane');
+    expect(document.activeElement).toBe(stage);
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Ten projekt usunięto w innym oknie. Zmian nie da się zapisać. Skopiuj potrzebny tekst, zanim zamkniesz formularz.',
+    );
+    expect(screen.queryByRole('button', { name: 'Zapisz' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Anuluj' })).toBeNull();
+    fireEvent.submit(screen.getByRole('form'));
+    expect(onSave).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Zamknij' }));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes with Escape when the project is removed', async () => {
+    const user = userEvent.setup();
+    const onDone = vi.fn();
+    render(
+      <ProjectEditForm project={project} removed onSave={() => ({ ok: true })} onDone={onDone} />,
+    );
+    await user.keyboard('{Escape}');
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 });

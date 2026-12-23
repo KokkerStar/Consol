@@ -10,6 +10,7 @@ afterEach(cleanup);
 
 const okSave = (): UpdateResult => ({ ok: true });
 const okRemove = (): RemoveResult => ({ ok: true });
+const noop = () => {};
 
 function makeProject(overrides: Partial<Project> = {}): Project {
   return {
@@ -28,7 +29,15 @@ function makeProject(overrides: Partial<Project> = {}): Project {
 
 describe('ProjectCard', () => {
   it('shows name, status label, stage and next step', () => {
-    render(<ProjectCard project={makeProject()} onSave={okSave} onRemove={okRemove} />);
+    render(
+      <ProjectCard
+        project={makeProject()}
+        removed={false}
+        onSave={okSave}
+        onRemove={okRemove}
+        onEditingChange={noop}
+      />,
+    );
     expect(screen.getByRole('heading', { level: 2, name: 'Menu' })).toBeDefined();
     expect(screen.getByText('prawie gotowy')).toBeDefined();
     expect(screen.getByText('T26 — odejmowanie zapasów')).toBeDefined();
@@ -43,7 +52,13 @@ describe('ProjectCard', () => {
       { date: '2026-12-04', text: 'najnowsza' },
     ];
     render(
-      <ProjectCard project={makeProject({ recentChanges })} onSave={okSave} onRemove={okRemove} />,
+      <ProjectCard
+        project={makeProject({ recentChanges })}
+        removed={false}
+        onSave={okSave}
+        onRemove={okRemove}
+        onEditingChange={noop}
+      />,
     );
     expect(screen.getByText('najnowsza')).toBeDefined();
     expect(screen.getByText('druga')).toBeDefined();
@@ -52,14 +67,28 @@ describe('ProjectCard', () => {
 
   it('shows a dash for an empty stage', () => {
     render(
-      <ProjectCard project={makeProject({ stage: '' })} onSave={okSave} onRemove={okRemove} />,
+      <ProjectCard
+        project={makeProject({ stage: '' })}
+        removed={false}
+        onSave={okSave}
+        onRemove={okRemove}
+        onEditingChange={noop}
+      />,
     );
     expect(screen.getByText('—')).toBeDefined();
   });
 
   it('renders only safe links, opening in a new tab', () => {
     const links = { repo: 'https://github.com/KokkerStar/Menu', pr: 'http://x', deploy: null };
-    render(<ProjectCard project={makeProject({ links })} onSave={okSave} onRemove={okRemove} />);
+    render(
+      <ProjectCard
+        project={makeProject({ links })}
+        removed={false}
+        onSave={okSave}
+        onRemove={okRemove}
+        onEditingChange={noop}
+      />,
+    );
     const repo = screen.getByRole('link', { name: 'Repo' });
     expect(repo.getAttribute('href')).toBe('https://github.com/KokkerStar/Menu');
     expect(repo.getAttribute('target')).toBe('_blank');
@@ -72,27 +101,51 @@ describe('ProjectCard', () => {
     render(
       <ProjectCard
         project={makeProject({ notes: 'Pamiętaj o T27' })}
+        removed={false}
         onSave={okSave}
         onRemove={okRemove}
+        onEditingChange={noop}
       />,
     );
     expect(screen.getByText('Notatki')).toBeDefined();
     expect(screen.getByText('Pamiętaj o T27')).toBeDefined();
     cleanup();
     render(
-      <ProjectCard project={makeProject({ notes: '' })} onSave={okSave} onRemove={okRemove} />,
+      <ProjectCard
+        project={makeProject({ notes: '' })}
+        removed={false}
+        onSave={okSave}
+        onRemove={okRemove}
+        onEditingChange={noop}
+      />,
     );
     expect(screen.queryByText('Notatki')).toBeNull();
   });
 
   it('names the recent changes region by its heading', () => {
-    render(<ProjectCard project={makeProject()} onSave={okSave} onRemove={okRemove} />);
+    render(
+      <ProjectCard
+        project={makeProject()}
+        removed={false}
+        onSave={okSave}
+        onRemove={okRemove}
+        onEditingChange={noop}
+      />,
+    );
     expect(screen.getByRole('region', { name: 'Ostatnie zmiany' })).toBeDefined();
   });
 
   it('opens the edit form with focus on status and current values', async () => {
     const user = userEvent.setup();
-    render(<ProjectCard project={makeProject()} onSave={okSave} onRemove={okRemove} />);
+    render(
+      <ProjectCard
+        project={makeProject()}
+        removed={false}
+        onSave={okSave}
+        onRemove={okRemove}
+        onEditingChange={noop}
+      />,
+    );
     await user.click(screen.getByRole('button', { name: 'Edytuj Menu' }));
     expect(screen.getByRole('form', { name: 'Edycja: Menu' })).toBeDefined();
     expect(document.activeElement).toBe(screen.getByLabelText('Status'));
@@ -117,7 +170,15 @@ describe('ProjectCard', () => {
   ])('closes without saving on %s and returns focus', async (_, close) => {
     const user = userEvent.setup();
     const onSave = vi.fn(okSave);
-    render(<ProjectCard project={makeProject()} onSave={onSave} onRemove={okRemove} />);
+    render(
+      <ProjectCard
+        project={makeProject()}
+        removed={false}
+        onSave={onSave}
+        onRemove={okRemove}
+        onEditingChange={noop}
+      />,
+    );
     await user.click(screen.getByRole('button', { name: 'Edytuj Menu' }));
     await close(user);
     expect(onSave).not.toHaveBeenCalled();
@@ -127,7 +188,15 @@ describe('ProjectCard', () => {
 
   it('returns to the view with focus on Edytuj after a successful save', async () => {
     const user = userEvent.setup();
-    render(<ProjectCard project={makeProject()} onSave={okSave} onRemove={okRemove} />);
+    render(
+      <ProjectCard
+        project={makeProject()}
+        removed={false}
+        onSave={okSave}
+        onRemove={okRemove}
+        onEditingChange={noop}
+      />,
+    );
     await user.click(screen.getByRole('button', { name: 'Edytuj Menu' }));
     await user.click(screen.getByRole('button', { name: 'Zapisz' }));
     expect(screen.queryByRole('form')).toBeNull();
@@ -137,7 +206,15 @@ describe('ProjectCard', () => {
   it('asks before removing, with focus on Anuluj', async () => {
     const user = userEvent.setup();
     const onRemove = vi.fn(okRemove);
-    render(<ProjectCard project={makeProject()} onSave={okSave} onRemove={onRemove} />);
+    render(
+      <ProjectCard
+        project={makeProject()}
+        removed={false}
+        onSave={okSave}
+        onRemove={onRemove}
+        onEditingChange={noop}
+      />,
+    );
     await user.click(screen.getByRole('button', { name: 'Usuń Menu' }));
     expect(
       screen.getByRole('group', {
@@ -155,7 +232,15 @@ describe('ProjectCard', () => {
     async (key) => {
       const user = userEvent.setup();
       const onRemove = vi.fn(okRemove);
-      render(<ProjectCard project={makeProject()} onSave={okSave} onRemove={onRemove} />);
+      render(
+        <ProjectCard
+          project={makeProject()}
+          removed={false}
+          onSave={okSave}
+          onRemove={onRemove}
+          onEditingChange={noop}
+        />,
+      );
       await user.click(screen.getByRole('button', { name: 'Usuń Menu' }));
       await user.keyboard(key);
       expect(onRemove).not.toHaveBeenCalled();
@@ -167,7 +252,15 @@ describe('ProjectCard', () => {
   it('keeps the confirmation open with an alert when removal fails', async () => {
     const user = userEvent.setup();
     const onRemove = (): RemoveResult => ({ ok: false, reason: 'saveFailed' });
-    render(<ProjectCard project={makeProject()} onSave={okSave} onRemove={onRemove} />);
+    render(
+      <ProjectCard
+        project={makeProject()}
+        removed={false}
+        onSave={okSave}
+        onRemove={onRemove}
+        onEditingChange={noop}
+      />,
+    );
     await user.click(screen.getByRole('button', { name: 'Usuń Menu' }));
     await user.click(screen.getByRole('button', { name: 'Usuń projekt' }));
     expect(screen.getByRole('alert').textContent).toBe(
@@ -179,15 +272,42 @@ describe('ProjectCard', () => {
   it('keeps heading ids unique for ids that end with -changes', () => {
     render(
       <>
-        <ProjectCard project={makeProject()} onSave={okSave} onRemove={okRemove} />
         <ProjectCard
-          project={makeProject({ id: 'menu-changes', name: 'Menu changes' })}
+          project={makeProject()}
+          removed={false}
           onSave={okSave}
           onRemove={okRemove}
+          onEditingChange={noop}
+        />
+        <ProjectCard
+          project={makeProject({ id: 'menu-changes', name: 'Menu changes' })}
+          removed={false}
+          onSave={okSave}
+          onRemove={okRemove}
+          onEditingChange={noop}
         />
       </>,
     );
     const ids = screen.getAllByRole('heading').map((heading) => heading.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('reports when editing starts and ends', async () => {
+    const user = userEvent.setup();
+    const onEditingChange = vi.fn();
+    render(
+      <ProjectCard
+        project={makeProject()}
+        removed={false}
+        onSave={okSave}
+        onRemove={okRemove}
+        onEditingChange={onEditingChange}
+      />,
+    );
+    expect(onEditingChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Edytuj Menu' }));
+    expect(onEditingChange.mock.calls).toEqual([[true]]);
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(onEditingChange.mock.calls).toEqual([[true], [false]]);
   });
 });

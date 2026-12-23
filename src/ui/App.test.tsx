@@ -3,6 +3,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createProjectService } from '../app/projectService';
+import type { Project } from '../domain/project';
 import { toEditInput } from '../domain/projectEdit';
 import { seedProjects } from '../domain/seedProjects';
 import {
@@ -110,5 +111,169 @@ describe('App', () => {
 
     expect(screen.getByText('T17 z innego okna')).toBeDefined();
     expect(screen.getByLabelText<HTMLInputElement>('Etap').value).toBe('W trakcie pisania');
+  });
+});
+
+describe('App — status filter', () => {
+  const names = () => screen.queryAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+  const button = (name: string) => screen.getByRole('button', { name });
+  const pressed = () =>
+    within(screen.getByRole('group', { name: 'Filtr statusu' }))
+      .getAllByRole('button')
+      .filter((b) => b.getAttribute('aria-pressed') === 'true')
+      .map((b) => b.textContent);
+  const status = () => screen.getByRole('status').textContent;
+  const stage = () => screen.getByLabelText<HTMLInputElement>('Etap');
+  const menu = seedProjects.find((p) => p.id === 'menu')!;
+
+  /** Tablica i drugie okno na tej samej pamięci. */
+  function setup(projects: readonly Project[] = seedProjects) {
+    const storage = createMemoryStorage({
+      [STORAGE_KEY]: JSON.stringify({ version: 1, projects }),
+    });
+    const service = makeService(storage);
+    const other = makeService(storage);
+    render(<App service={service} />);
+    return { user: userEvent.setup(), storage, service, other };
+  }
+
+  async function typeStage(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(button('Edytuj Menu'));
+    await user.clear(stage());
+    await user.type(stage(), 'Niezapisane');
+  }
+
+  it('filters the board and starts from all after a remount', async () => {
+    const { user, service } = setup();
+    await user.click(button('Aktywne 2'));
+    expect(names()).toEqual(['Consol', 'Kapitał i budżet']);
+    expect(document.activeElement).toBe(button('Aktywne 2'));
+    cleanup();
+    render(<App service={service} />);
+    expect(pressed()).toEqual(['Wszystkie 5']);
+    expect(names()).toHaveLength(5);
+  });
+
+  it('offers to show all projects when nothing matches', async () => {
+    const { user } = setup();
+    await user.click(button('Pomysły 0'));
+    expect(screen.getByText('Brak projektów w filtrze „Pomysły”.')).toBeDefined();
+    await user.click(button('Pokaż wszystkie'));
+    expect(names()).toHaveLength(5);
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
+
+  it('hides the filter on an empty board and on a read error', () => {
+    setup([]);
+    expect(screen.queryByRole('group', { name: 'Filtr statusu' })).toBeNull();
+    cleanup();
+    render(<App service={makeService(createMemoryStorage({ [STORAGE_KEY]: '{' }))} />);
+    expect(screen.queryByRole('group', { name: 'Filtr statusu' })).toBeNull();
+  });
+
+  it.each([
+    ['Aktywne 2', 'Wszystkie 6'],
+    ['Pomysły 0', 'Pomysły 1'],
+  ])('shows a project added under the filter %s', async (filter, selected) => {
+    const { user } = setup();
+    await user.click(button(filter));
+    await user.type(screen.getByLabelText('Nowy projekt'), 'Nowy{Enter}');
+    expect(pressed()).toEqual([selected]);
+    expect(button('Pomysły 1')).toBeDefined();
+    expect(names()).toContain('Nowy');
+    expect(status()).toBe('Dodano projekt „Nowy”.');
+  });
+
+  it('explains why a saved card leaves the filter', async () => {
+    const { user } = setup();
+    await user.click(button('Prawie gotowe 1'));
+    await user.click(button('Edytuj Menu'));
+    await user.selectOptions(screen.getByLabelText('Status'), 'zakończony');
+    await user.click(button('Zapisz'));
+    expect(names()).toEqual([]);
+    expect(status()).toBe('Zapisano „Menu”. Karta jest poza filtrem „Prawie gotowe”.');
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+    expect(button('Prawie gotowe 0')).toBeDefined();
+    await user.click(button('Zakończone 3'));
+    expect(status()).toBe('');
+    expect(names()).toContain('Menu');
+  });
+
+  it('keeps focus on the card when it still matches after saving', async () => {
+    const { user } = setup();
+    await user.click(button('Prawie gotowe 1'));
+    await user.click(button('Edytuj Menu'));
+    await user.click(button('Zapisz'));
+    expect(status()).toBe('');
+    expect(document.activeElement).toBe(button('Edytuj Menu'));
+  });
+
+  it('keeps an open form when the filter changes, until it is closed', async () => {
+    const { user } = setup();
+    await typeStage(user);
+    await user.click(button('Aktywne 2'));
+    expect(names()).toEqual(['Consol', 'Kapitał i budżet', 'Menu']);
+    expect(stage().value).toBe('Niezapisane');
+    await user.click(button('Anuluj'));
+    expect(names()).toEqual(['Consol', 'Kapitał i budżet']);
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
+
+  it('keeps an open form when another window moves the project out of the filter', async () => {
+    const { user, service, other } = setup();
+    await user.click(button('Prawie gotowe 1'));
+    await typeStage(user);
+    other.updateProject('menu', { ...toEditInput(menu), status: 'done' });
+    act(() => service.refresh());
+    expect(button('Prawie gotowe 0')).toBeDefined();
+    expect(stage().value).toBe('Niezapisane');
+    expect(document.activeElement).toBe(stage());
+  });
+
+  it('keeps the text when another window removes the edited project', async () => {
+    const { user, service, other } = setup();
+    await typeStage(user);
+    other.removeProject('menu');
+    act(() => service.refresh());
+    expect(screen.getByRole('alert').textContent).toContain('Ten projekt usunięto w innym oknie.');
+    expect(stage().value).toBe('Niezapisane');
+    expect(document.activeElement).toBe(stage());
+    expect(button('Wszystkie 4')).toBeDefined();
+    await user.click(button('Zamknij'));
+    expect(names()).not.toContain('Menu');
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
+
+  it('does not bring a removed project back when saving before a refresh', async () => {
+    const { user, storage, other } = setup();
+    await typeStage(user);
+    other.removeProject('menu');
+    await user.click(button('Zapisz'));
+    expect(screen.getByRole('alert').textContent).toContain('Ten projekt usunięto w innym oknie.');
+    expect(stage().value).toBe('Niezapisane');
+    expect(storage.getItem(STORAGE_KEY)).not.toContain('"menu"');
+  });
+
+  it('keeps the form of the only project after it is removed elsewhere', async () => {
+    const { user, service, other } = setup([menu]);
+    await typeStage(user);
+    other.removeProject('menu');
+    act(() => service.refresh());
+    expect(stage().value).toBe('Niezapisane');
+    expect(screen.queryByText(/^Brak projektów/)).toBeNull();
+    await user.click(button('Zamknij'));
+    expect(screen.getByText(/^Brak projektów\. Wpisz nazwę/)).toBeDefined();
+  });
+
+  it('forgets open forms after a read error', async () => {
+    const { user, storage, service } = setup();
+    const raw = storage.getItem(STORAGE_KEY)!;
+    await typeStage(user);
+    storage.setItem(STORAGE_KEY, '{');
+    act(() => service.refresh());
+    storage.setItem(STORAGE_KEY, raw);
+    act(() => service.refresh());
+    await user.click(button('Aktywne 2'));
+    expect(names()).toEqual(['Consol', 'Kapitał i budżet']);
   });
 });

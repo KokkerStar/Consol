@@ -1,19 +1,99 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
-import type { AddResult, ProjectService, RemoveResult } from '../app/projectService';
-import { sortProjects, type Project } from '../domain/project';
+import type { AddResult, ProjectService, RemoveResult, UpdateResult } from '../app/projectService';
+import type { Project } from '../domain/project';
+import type { ProjectEditInput } from '../domain/projectEdit';
+import {
+  boardProjects,
+  countByFilter,
+  FILTER_LABELS,
+  matchesFilter,
+  type StatusFilter,
+} from '../domain/statusFilter';
 import { AddProjectForm } from './AddProjectForm';
 import './App.css';
 import { ProjectCard } from './ProjectCard';
+import { StatusFilterBar } from './StatusFilterBar';
 
 export function App({ service }: { service: ProjectService }) {
   const state = useSyncExternalStore(service.subscribe, service.getState);
+  const [filter, setFilter] = useState<StatusFilter>('all');
+  const [drafts, setDrafts] = useState<ReadonlyMap<string, Project>>(() => new Map());
   const [statusMessage, setStatusMessage] = useState('');
   const mainRef = useRef<HTMLElement>(null);
 
+  if (state.kind === 'error' && drafts.size > 0) {
+    setDrafts(new Map());
+  }
+
+  function handleFilterChange(nextFilter: StatusFilter) {
+    setFilter(nextFilter);
+    setStatusMessage('');
+  }
+
+  function handleShowAll() {
+    setFilter('all');
+    setStatusMessage('');
+    mainRef.current?.focus({ preventScroll: true });
+  }
+
   function handleAdd(name: string): AddResult {
     const result = service.addProject(name);
-    setStatusMessage(result.ok ? `Dodano projekt „${result.project.name}”.` : '');
+    if (result.ok) {
+      if (!matchesFilter(result.project.status, filter)) {
+        setFilter('all');
+      }
+      setStatusMessage(`Dodano projekt „${result.project.name}”.`);
+    } else {
+      setStatusMessage('');
+    }
     return result;
+  }
+
+  function handleSave(project: Project, input: ProjectEditInput): UpdateResult {
+    const result = service.updateProject(project.id, input);
+    if (!result.ok) {
+      if (result.reason === 'notFound') {
+        setStatusMessage('');
+        service.refresh();
+      }
+      return result;
+    }
+    if (!matchesFilter(input.status, filter)) {
+      setStatusMessage(
+        `Zapisano „${project.name}”. Karta jest poza filtrem „${FILTER_LABELS[filter]}”.`,
+      );
+    } else {
+      setStatusMessage('');
+    }
+    return result;
+  }
+
+  function handleEditingChange(project: Project, editing: boolean) {
+    if (editing) {
+      setStatusMessage('');
+      setDrafts((prev) => {
+        const next = new Map(prev);
+        next.set(project.id, project);
+        return next;
+      });
+      return;
+    }
+
+    setDrafts((prev) => {
+      if (!prev.has(project.id)) return prev;
+      const next = new Map(prev);
+      next.delete(project.id);
+      return next;
+    });
+
+    const currentState = service.getState();
+    const current =
+      currentState.kind === 'ready'
+        ? currentState.projects.find((p) => p.id === project.id)
+        : undefined;
+    if (!current || !matchesFilter(current.status, filter)) {
+      mainRef.current?.focus({ preventScroll: true });
+    }
   }
 
   function handleRemove(project: Project): RemoveResult {
@@ -27,11 +107,22 @@ export function App({ service }: { service: ProjectService }) {
     return result;
   }
 
+  const serviceProjectIds =
+    state.kind === 'ready' ? new Set(state.projects.map((p) => p.id)) : null;
+  const counts = state.kind === 'ready' ? countByFilter(state.projects) : null;
+  const visibleProjects =
+    state.kind === 'ready'
+      ? boardProjects(state.projects, filter, Array.from(drafts.values()))
+      : [];
+
   return (
     <div className="app">
       <header className="app__header">
         <h1 className="app__title">Consol</h1>
         <p className="app__subtitle">Panel kontroli projektów</p>
+        {state.kind === 'ready' && state.projects.length > 0 && counts !== null ? (
+          <StatusFilterBar counts={counts} value={filter} onChange={handleFilterChange} />
+        ) : null}
       </header>
 
       <main ref={mainRef} tabIndex={-1} className="app__main">
@@ -45,16 +136,31 @@ export function App({ service }: { service: ProjectService }) {
             <p role="status" className="app__status">
               {statusMessage}
             </p>
-            {state.projects.length === 0 ? (
-              <p className="board-empty">Brak projektów. Wpisz nazwę powyżej i wybierz „Dodaj”.</p>
+            {visibleProjects.length === 0 ? (
+              state.projects.length === 0 ? (
+                <p className="board-empty">
+                  Brak projektów. Wpisz nazwę powyżej i wybierz „Dodaj”.
+                </p>
+              ) : (
+                <div className="board-empty board-empty--filter">
+                  <p className="board-empty__text">
+                    Brak projektów w filtrze „{FILTER_LABELS[filter]}”.
+                  </p>
+                  <button type="button" className="btn btn--secondary" onClick={handleShowAll}>
+                    Pokaż wszystkie
+                  </button>
+                </div>
+              )
             ) : (
               <ul className="board">
-                {sortProjects(state.projects).map((project) => (
+                {visibleProjects.map((project) => (
                   <li key={project.id} className="board__item">
                     <ProjectCard
                       project={project}
-                      onSave={(input) => service.updateProject(project.id, input)}
+                      removed={serviceProjectIds !== null && !serviceProjectIds.has(project.id)}
+                      onSave={(input) => handleSave(project, input)}
                       onRemove={() => handleRemove(project)}
+                      onEditingChange={(editing) => handleEditingChange(project, editing)}
                     />
                   </li>
                 ))}

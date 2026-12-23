@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { parseBackup } from '../domain/backup';
 import type { Project } from '../domain/project';
 import { toEditInput } from '../domain/projectEdit';
 import { seedProjects } from '../domain/seedProjects';
@@ -301,5 +302,85 @@ describe('createProjectService — blocked storage', () => {
       }),
     );
     expect(service.getState()).toEqual({ kind: 'error' });
+  });
+});
+
+describe('createProjectService — backup', () => {
+  it('exports the freshest stored projects without changing anything', () => {
+    const { service: a, storage } = setup();
+    const { service: b } = setup(storage);
+    a.updateProject('menu', { ...toEditInput(menu), stage: 'T27 z okna A' });
+    const raw = storage.getItem(STORAGE_KEY);
+    const before = b.getState();
+    const listener = vi.fn();
+    b.subscribe(listener);
+
+    const result = b.exportBackup();
+
+    if (!result.ok) throw new Error('expected ok');
+    expect(result.fileName).toBe('consol-kopia-2026-12-20.json');
+    expect(parseBackup(result.text)).toEqual({
+      ok: true,
+      backup: {
+        format: 'consol-backup',
+        version: 1,
+        exportedAt: 1000,
+        projects: stored(storage),
+      },
+    });
+    expect(result.text).toContain('T27 z okna A');
+    expect(storage.getItem(STORAGE_KEY)).toBe(raw);
+    expect(b.getState()).toBe(before);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('does not export unreadable data', () => {
+    const { service, storage } = setup();
+    const before = service.getState();
+    storage.setItem(STORAGE_KEY, '{');
+    expect(service.exportBackup()).toEqual({ ok: false, reason: 'readFailed' });
+    expect(storage.getItem(STORAGE_KEY)).toBe('{');
+    expect(service.getState()).toBe(before);
+  });
+
+  it('replaces all projects, also for another window after refresh', () => {
+    const { service, storage } = setup();
+    const { service: other } = setup(storage);
+    const listener = vi.fn();
+    service.subscribe(listener);
+    expect(service.importBackup([menu])).toEqual({ ok: true });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(service.getState()).toEqual({ kind: 'ready', projects: [menu] });
+    expect(stored(storage)).toEqual([menu]);
+    expect(setup(storage).service.getState()).toEqual({ kind: 'ready', projects: [menu] });
+    other.refresh();
+    expect(other.getState()).toEqual({ kind: 'ready', projects: [menu] });
+  });
+
+  it('recovers from unreadable data', () => {
+    const { service, storage } = setup(createMemoryStorage({ [STORAGE_KEY]: '{' }));
+    expect(service.getState()).toEqual({ kind: 'error' });
+    expect(service.importBackup([menu])).toEqual({ ok: true });
+    expect(service.getState()).toEqual({ kind: 'ready', projects: [menu] });
+    expect(stored(storage)).toEqual([menu]);
+  });
+
+  it('keeps everything when the import cannot be saved', () => {
+    const memory = createMemoryStorage();
+    setup(memory);
+    const raw = memory.getItem(STORAGE_KEY);
+    const { service } = setup({
+      getItem: (key) => memory.getItem(key),
+      setItem: () => {
+        throw new Error('quota');
+      },
+    });
+    const before = service.getState();
+    const listener = vi.fn();
+    service.subscribe(listener);
+    expect(service.importBackup([menu])).toEqual({ ok: false, reason: 'saveFailed' });
+    expect(service.getState()).toBe(before);
+    expect(memory.getItem(STORAGE_KEY)).toBe(raw);
+    expect(listener).not.toHaveBeenCalled();
   });
 });

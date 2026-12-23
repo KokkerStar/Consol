@@ -313,20 +313,16 @@ export function ProjectEditForm({
       ) : null}
 
       <div className="edit-form__actions">
-        {removed ? (
-          <button type="button" className="btn btn--secondary" onClick={onDone}>
-            Zamknij
-          </button>
-        ) : (
-          <>
-            <button type="submit" className="btn btn--primary">
-              Zapisz
-            </button>
-            <button type="button" className="btn btn--secondary" onClick={onDone}>
-              Anuluj
-            </button>
-          </>
-        )}
+        <button
+          type="submit"
+          className="btn btn--primary"
+          aria-disabled={removed ? 'true' : undefined}
+        >
+          Zapisz
+        </button>
+        <button type="button" className="btn btn--secondary" onClick={onDone}>
+          {removed ? 'Zamknij' : 'Anuluj'}
+        </button>
       </div>
     </form>
   );

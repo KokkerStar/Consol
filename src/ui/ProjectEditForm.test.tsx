@@ -98,7 +98,9 @@ describe('ProjectEditForm', () => {
     expect(screen.getByRole('alert').textContent).toBe(
       'Ten projekt usunięto w innym oknie. Zmian nie da się zapisać. Skopiuj potrzebny tekst, zanim zamkniesz formularz.',
     );
-    expect(screen.queryByRole('button', { name: 'Zapisz' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Zapisz' }).getAttribute('aria-disabled')).toBe(
+      'true',
+    );
     expect(screen.queryByRole('button', { name: 'Anuluj' })).toBeNull();
     fireEvent.submit(screen.getByRole('form'));
     expect(onSave).not.toHaveBeenCalled();

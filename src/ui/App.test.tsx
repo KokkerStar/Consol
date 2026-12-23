@@ -276,4 +276,32 @@ describe('App — status filter', () => {
     await user.click(button('Aktywne 2'));
     expect(names()).toEqual(['Consol', 'Kapitał i budżet']);
   });
+
+  it('keeps the form after a double save of a removed project', async () => {
+    const { user, storage, other } = setup();
+    await typeStage(user);
+    other.removeProject('menu');
+    const save = button('Zapisz');
+    save.focus();
+    await user.keyboard('{Enter}{Enter}');
+    expect(stage().value).toBe('Niezapisane');
+    expect(button('Zapisz')).toBe(save);
+    expect(document.activeElement).toBe(save);
+    expect(save.getAttribute('aria-disabled')).toBe('true');
+    expect(storage.getItem(STORAGE_KEY)).not.toContain('"menu"');
+  });
+
+  it('keeps focus on the cancel button when another window removes the project', async () => {
+    const { user, service, other } = setup();
+    await typeStage(user);
+    const cancel = button('Anuluj');
+    cancel.focus();
+    other.removeProject('menu');
+    act(() => service.refresh());
+    expect(document.activeElement).toBe(cancel);
+    expect(cancel.textContent).toBe('Zamknij');
+    await user.keyboard('{Escape}');
+    expect(names()).not.toContain('Menu');
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
 });

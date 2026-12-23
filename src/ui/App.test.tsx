@@ -520,7 +520,10 @@ describe('App — GitHub', () => {
 
   it.each<[GithubFetchResult | null, string]>([
     [null, 'Odświeżono dane z GitHuba.'],
-    [{ ok: false, reason: 'notFound' }, 'Odświeżono dane z GitHuba. Repo z błędem: 1.'],
+    [
+      { ok: false, reason: 'notFound' },
+      'Nie udało się odświeżyć danych z GitHuba. Pokazuję ostatnio pobrane dane.',
+    ],
     [
       { ok: false, reason: 'network' },
       'Brak połączenia z GitHubem. Pokazuję ostatnio pobrane dane.',
@@ -551,5 +554,63 @@ describe('App — GitHub', () => {
     const { asked } = setup('{');
     expect(screen.queryByRole('button', { name: refresh })).toBeNull();
     expect(asked()).toEqual([]);
+  });
+});
+
+describe('App — GitHub messages and focus after T06', () => {
+  const button = (name: string) => screen.getByRole('button', { name });
+  const refresh = 'Odśwież dane z GitHuba';
+  const consol = seedProjects.find((p) => p.id === 'consol')!;
+  const menu = seedProjects.find((p) => p.id === 'menu')!;
+
+  it('counts failed repos only when some data was refreshed', async () => {
+    const storage = createMemoryStorage({
+      [STORAGE_KEY]: JSON.stringify({ version: 1, projects: [consol, menu] }),
+    });
+    const github = createGithubService({
+      client: {
+        fetchSnapshot: async (ref) =>
+          ref.name === 'Menu'
+            ? { ok: false, reason: 'notFound' }
+            : { ok: true, snapshot: { fetchedAt: 1000, commits: [], pulls: [], morePulls: false } },
+      },
+      cache: createGithubCache(createMemoryStorage()),
+      now: () => 1000,
+    });
+    render(<App service={makeService(storage)} github={github} />);
+    await userEvent.click(await screen.findByRole('button', { name: refresh }));
+    expect(await screen.findByText('Odświeżono dane z GitHuba. Repo z błędem: 1.')).toBeDefined();
+  });
+
+  const noRepo = { ...consol, links: { ...consol.links, repo: null } };
+  it.each([
+    ['breaks the data', '{'],
+    ['removes the last repo', JSON.stringify({ version: 1, projects: [noRepo] })],
+  ])('moves focus to main when another window %s', (_, raw) => {
+    const storage = createMemoryStorage();
+    const service = makeService(storage);
+    const github = createGithubService({
+      client: { fetchSnapshot: () => new Promise(() => {}) },
+      cache: createGithubCache(createMemoryStorage()),
+      now: () => 1000,
+    });
+    render(
+      <StrictMode>
+        <App service={service} github={github} />
+      </StrictMode>,
+    );
+    const update = (text: string) => {
+      storage.setItem(STORAGE_KEY, text);
+      act(() => service.refresh());
+    };
+
+    button('Pobieram dane…').focus();
+    update(raw);
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+
+    update(JSON.stringify({ version: 1, projects: [consol] }));
+    button('Eksportuj kopię').focus();
+    update(raw);
+    expect(document.activeElement).toBe(button('Eksportuj kopię'));
   });
 });

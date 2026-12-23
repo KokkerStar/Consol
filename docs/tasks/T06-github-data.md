@@ -2,7 +2,7 @@
 
 ## Status
 
-approved · zaakceptowane przez Dawida 2026-12-23 · plan: [`T06-github-data.plan.md`](T06-github-data.plan.md)
+done · zmergowane w PR #13 (2026-12-23) · zaakceptowane przez Dawida 2026-12-23 · plan: [`T06-github-data.plan.md`](T06-github-data.plan.md)
 
 ## Cel
 

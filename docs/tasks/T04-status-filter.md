@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed · czeka na akceptację Dawida (razem z D12 i D13)
+approved · zaakceptowane przez Dawida 2026-12-23 · plan: [`T04-status-filter.plan.md`](T04-status-filter.plan.md)
 
 ## Cel
 
@@ -24,7 +24,7 @@ Jednym kliknięciem widzę tylko projekty o wybranym statusie, a liczniki w nag�
 3. **UI, szkice:** `ProjectEditForm`, `ProjectCard`, `App`.
 4. **Checki i PR:** `npm run check` zielone; gałąź `t04-status-filter`, PR z szablonu. Gotowe, gdy CI jest zielone na SHA z raportu.
 
-Plan z treścią testów (`T04-status-filter.plan.md`) powstaje po akceptacji.
+Treść testów i wskazówki: [`T04-status-filter.plan.md`](T04-status-filter.plan.md).
 
 ## Kontrakty
 

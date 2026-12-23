@@ -1,3 +1,4 @@
+import { backupFileName, serializeBackup } from '../domain/backup';
 import { createProject, type NameError } from '../domain/createProject';
 import { parseProjects } from '../domain/parseProjects';
 import type { Project } from '../domain/project';
@@ -19,6 +20,12 @@ export type AddResult =
 
 export type RemoveResult = { ok: true } | { ok: false; reason: 'saveFailed' };
 
+export type ExportResult =
+  | { ok: true; fileName: string; text: string }
+  | { ok: false; reason: 'readFailed' };
+
+export type ImportResult = { ok: true } | { ok: false; reason: 'saveFailed' };
+
 export type ProjectService = {
   /** Ta sama referencja aż do następnej udanej zmiany (pod useSyncExternalStore). */
   getState(): ServiceState;
@@ -26,6 +33,9 @@ export type ProjectService = {
   updateProject(id: string, input: ProjectEditInput): UpdateResult;
   addProject(name: string): AddResult;
   removeProject(id: string): RemoveResult;
+  exportBackup(): ExportResult;
+  /** Zastępuje całą listę projektami ze sprawdzonej kopii. */
+  importBackup(projects: readonly Project[]): ImportResult;
   /** Wczytuje zapis ponownie po zmianie w innym oknie. */
   refresh(): void;
 };
@@ -156,6 +166,28 @@ export function createProjectService(deps: {
       }
 
       state = { kind: 'ready', projects: nextProjects };
+      notify();
+      return { ok: true };
+    },
+
+    exportBackup(): ExportResult {
+      const base = loadBaseProjects();
+      if (base === null) {
+        return { ok: false, reason: 'readFailed' };
+      }
+      return {
+        ok: true,
+        fileName: backupFileName(deps.today()),
+        text: serializeBackup(base, deps.now()),
+      };
+    },
+
+    importBackup(projects: readonly Project[]): ImportResult {
+      // Bez świeżego odczytu: import zastępuje całość i ma działać też przy uszkodzonym zapisie.
+      if (!deps.repository.save(projects)) {
+        return { ok: false, reason: 'saveFailed' };
+      }
+      state = { kind: 'ready', projects: [...projects] };
       notify();
       return { ok: true };
     },

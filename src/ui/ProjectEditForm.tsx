@@ -42,10 +42,12 @@ function formatFieldError(field: EditField, error: EditError): string {
 
 export function ProjectEditForm({
   project,
+  removed,
   onSave,
   onDone,
 }: {
   project: Project;
+  removed: boolean;
   onSave: (input: ProjectEditInput) => UpdateResult;
   onDone: () => void;
 }) {
@@ -63,6 +65,9 @@ export function ProjectEditForm({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (removed) {
+      return;
+    }
     const result = onSave(values);
     if (result.ok) {
       onDone();
@@ -75,6 +80,11 @@ export function ProjectEditForm({
       if (firstInvalid) {
         document.getElementById(fieldId(firstInvalid))?.focus();
       }
+      return;
+    }
+    if (result.reason === 'notFound') {
+      setErrors({});
+      setSaveFailed(false);
       return;
     }
     setErrors({});
@@ -291,19 +301,32 @@ export function ProjectEditForm({
         ) : null}
       </div>
 
-      {saveFailed ? (
+      {removed ? (
+        <p role="alert" className="edit-form__alert">
+          Ten projekt usunięto w innym oknie. Zmian nie da się zapisać. Skopiuj potrzebny tekst,
+          zanim zamkniesz formularz.
+        </p>
+      ) : saveFailed ? (
         <p role="alert" className="edit-form__alert">
           Nie udało się zapisać zmian. Spróbuj ponownie.
         </p>
       ) : null}
 
       <div className="edit-form__actions">
-        <button type="submit" className="btn btn--primary">
-          Zapisz
-        </button>
-        <button type="button" className="btn btn--secondary" onClick={onDone}>
-          Anuluj
-        </button>
+        {removed ? (
+          <button type="button" className="btn btn--secondary" onClick={onDone}>
+            Zamknij
+          </button>
+        ) : (
+          <>
+            <button type="submit" className="btn btn--primary">
+              Zapisz
+            </button>
+            <button type="button" className="btn btn--secondary" onClick={onDone}>
+              Anuluj
+            </button>
+          </>
+        )}
       </div>
     </form>
   );

@@ -31,12 +31,16 @@ function getSafeLinks(project: Project): LinkEntry[] {
 
 export function ProjectCard({
   project,
+  removed,
   onSave,
   onRemove,
+  onEditingChange,
 }: {
   project: Project;
+  removed: boolean;
   onSave: (input: ProjectEditInput) => UpdateResult;
   onRemove: () => RemoveResult;
+  onEditingChange: (editing: boolean) => void;
 }) {
   const [mode, setMode] = useState<CardMode>('view');
   const editButtonRef = useRef<HTMLButtonElement>(null);
@@ -63,9 +67,15 @@ export function ProjectCard({
   const nextStepText = project.nextStep.trim() ? project.nextStep : '—';
   const hasNotes = project.notes.trim().length > 0;
 
+  function handleStartEdit() {
+    setMode('edit');
+    onEditingChange(true);
+  }
+
   function handleDoneEdit() {
     restoreFocusRef.current = 'edit';
     setMode('view');
+    onEditingChange(false);
   }
 
   function handleCancelRemove() {
@@ -83,7 +93,12 @@ export function ProjectCard({
       </header>
 
       {mode === 'edit' ? (
-        <ProjectEditForm project={project} onSave={onSave} onDone={handleDoneEdit} />
+        <ProjectEditForm
+          project={project}
+          removed={removed}
+          onSave={onSave}
+          onDone={handleDoneEdit}
+        />
       ) : (
         <>
           <dl className="card__meta">
@@ -148,7 +163,7 @@ export function ProjectCard({
                   type="button"
                   className="card__edit-button"
                   aria-label={`Edytuj ${project.name}`}
-                  onClick={() => setMode('edit')}
+                  onClick={handleStartEdit}
                 >
                   Edytuj
                 </button>

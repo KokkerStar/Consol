@@ -79,6 +79,74 @@ body {
   font-size: 0.95rem;
 }
 
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.filter-bar__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.filter-bar__button:hover {
+  background-color: var(--color-link-hover);
+  border-color: var(--color-focus);
+}
+
+.filter-bar__button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.filter-bar__button--active {
+  background-color: var(--color-focus);
+  border-color: var(--color-focus);
+  color: #ffffff;
+}
+
+.filter-bar__button--active:hover {
+  background-color: var(--color-focus-hover);
+  border-color: var(--color-focus-hover);
+}
+
+.filter-bar__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--status-idea-bg);
+  color: var(--status-idea-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.filter-bar__button--active .filter-bar__count {
+  background-color: rgba(15, 23, 42, 0.25);
+  color: #ffffff;
+}
+
 .app__main:focus {
   outline: none;
 }
@@ -143,6 +211,18 @@ body {
   border-radius: var(--radius-card);
   color: var(--color-text-muted);
   font-size: 0.95rem;
+}
+
+.board-empty--filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.board-empty__text {
+  margin: 0;
 }
 
 .board {
@@ -526,6 +606,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .filter-bar__button,
   .card__link,
   .card__edit-button,
   .card__remove-button,

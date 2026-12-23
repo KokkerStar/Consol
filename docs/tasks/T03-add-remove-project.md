@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+approved · zaakceptowane przez Dawida 2026-12-23 · plan: [`T03-add-remove-project.plan.md`](T03-add-remove-project.plan.md)
 
 ## Cel
 
@@ -10,15 +10,15 @@ Nowy pomysł trafia na tablicę po wpisaniu samej nazwy, a zbędny projekt znika
 
 ## Kontekst
 
-- Zakres, model danych, przypadki brzegowe: `PLAN.md` (D4, D5, D9, propozycje D10 i D11).
-- Stan wyjściowy: T02 na `main` (PR #5). Zadanie startuje dopiero po jego merge.
+- Zakres, model danych, przypadki brzegowe: `PLAN.md` (D4, D5, D9, D10, D11).
+- Stan wyjściowy: T02 na `main` (PR #5).
 - Źródło luk: [review PR #5](https://github.com/KokkerStar/Consol/pull/5#issuecomment-8007400470), „Odstępstwa i ryzyka”.
 - „Karta” = karta projektu na tablicy; „okno” = karta przeglądarki z otwartym Consolem.
 - Środowisko i zasady jakości: `AGENTS.md`. Skille: `tdd` (domain, storage, app), `frontend-design` i `vercel-react-best-practices` (ui), `web-design-guidelines` przed PR.
 
 ## Kroki
 
-Kolejność warstw, każda w cyklu TDD (testy czerwone → zielone). Plan z treścią testów (`T03-add-remove-project.plan.md`) powstaje po akceptacji specyfikacji.
+Kolejność warstw, każda w cyklu TDD (testy czerwone → zielone). Treść testów i wskazówki: [`T03-add-remove-project.plan.md`](T03-add-remove-project.plan.md).
 
 1. **Domena:** `createProject.ts`.
 2. **Storage:** `openStorage`.

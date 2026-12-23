@@ -2,7 +2,7 @@
 
 ## Status
 
-approved · zaakceptowane przez Dawida 2026-12-20 · plan: [`T02-storage-edit.plan.md`](T02-storage-edit.plan.md)
+done · zmergowane w PR #5 (2026-12-23) · zaakceptowane przez Dawida 2026-12-20 · plan: [`T02-storage-edit.plan.md`](T02-storage-edit.plan.md)
 
 ## Cel
 

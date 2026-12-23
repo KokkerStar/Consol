@@ -41,3 +41,21 @@ createRoot(document.getElementById('root')!).render(
     <App service={service} github={github} />
   </StrictMode>,
 );
+
+/** Dodatki do działającej aplikacji: ich błąd nie może jej zatrzymać. */
+async function ignoreErrors(work: () => Promise<unknown> | undefined): Promise<void> {
+  try {
+    await work();
+  } catch {
+    // Bez service workera i trwałego zapisu aplikacja działa jak zwykła strona.
+  }
+}
+
+if (import.meta.env.PROD) {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      void ignoreErrors(() => navigator.serviceWorker.register('./sw.js'));
+    });
+  }
+  void ignoreErrors(() => navigator.storage?.persist?.());
+}

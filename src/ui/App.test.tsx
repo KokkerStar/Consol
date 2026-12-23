@@ -1,12 +1,17 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createGithubService } from '../app/githubService';
 import { createProjectService } from '../app/projectService';
 import { parseBackup, serializeBackup } from '../domain/backup';
+import type { RepoRef } from '../domain/github';
 import type { Project } from '../domain/project';
 import { toEditInput } from '../domain/projectEdit';
 import { seedProjects } from '../domain/seedProjects';
+import type { GithubFetchResult } from '../github/githubClient';
+import { createGithubCache } from '../storage/githubCache';
 import {
   createMemoryStorage,
   createProjectRepository,
@@ -32,16 +37,30 @@ function makeService(storage: StorageLike) {
   });
 }
 
+/** GitHub, który nigdy nie odpowiada: testy bez danych z GitHuba. */
+function idleGithub() {
+  return createGithubService({
+    client: { fetchSnapshot: () => new Promise(() => {}) },
+    cache: createGithubCache(createMemoryStorage()),
+    now: () => 1000,
+  });
+}
+
 describe('App', () => {
   it('renders the title and one card per project in board order', () => {
-    render(<App service={makeService(createMemoryStorage())} />);
+    render(<App service={makeService(createMemoryStorage())} github={idleGithub()} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Consol' })).toBeDefined();
     const names = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(names).toEqual(['Consol', 'Kapitał i budżet', 'Menu', 'Ideas', 'Learnter']);
   });
 
   it('shows an error instead of the board when stored data is corrupt', () => {
-    render(<App service={makeService(createMemoryStorage({ [STORAGE_KEY]: '{' }))} />);
+    render(
+      <App
+        service={makeService(createMemoryStorage({ [STORAGE_KEY]: '{' }))}
+        github={idleGithub()}
+      />,
+    );
     expect(screen.getByRole('alert').textContent).toContain(
       'Nie udało się odczytać zapisanych danych',
     );
@@ -51,7 +70,7 @@ describe('App', () => {
   it('keeps an edit after a simulated reload', async () => {
     const user = userEvent.setup();
     const storage = createMemoryStorage();
-    render(<App service={makeService(storage)} />);
+    render(<App service={makeService(storage)} github={idleGithub()} />);
 
     await user.click(screen.getByRole('button', { name: 'Edytuj Menu' }));
     const form = screen.getByRole('form', { name: 'Edycja: Menu' });
@@ -61,14 +80,14 @@ describe('App', () => {
     expect(screen.getByText('T27 — ilości na karcie')).toBeDefined();
 
     cleanup();
-    render(<App service={makeService(storage)} />);
+    render(<App service={makeService(storage)} github={idleGithub()} />);
     expect(screen.getByText('T27 — ilości na karcie')).toBeDefined();
   });
 
   it('adds an idea that survives a simulated reload', async () => {
     const user = userEvent.setup();
     const storage = createMemoryStorage();
-    render(<App service={makeService(storage)} />);
+    render(<App service={makeService(storage)} github={idleGithub()} />);
     await user.type(screen.getByLabelText('Nowy projekt'), 'Nowy pomysł{Enter}');
 
     expect(screen.getByRole('status').textContent).toBe('Dodano projekt „Nowy pomysł”.');
@@ -79,13 +98,13 @@ describe('App', () => {
     expect(within(card).getByText('pomysł')).toBeDefined();
 
     cleanup();
-    render(<App service={makeService(storage)} />);
+    render(<App service={makeService(storage)} github={idleGithub()} />);
     expect(names()).toEqual(expected);
   });
 
   it('removes a project after confirmation and moves focus to main', async () => {
     const user = userEvent.setup();
-    render(<App service={makeService(createMemoryStorage())} />);
+    render(<App service={makeService(createMemoryStorage())} github={idleGithub()} />);
     await user.click(screen.getByRole('button', { name: 'Usuń Menu' }));
     await user.click(screen.getByRole('button', { name: 'Usuń projekt' }));
     expect(screen.queryByRole('article', { name: 'Menu' })).toBeNull();
@@ -95,7 +114,12 @@ describe('App', () => {
 
   it('shows a hint and the add form on an empty board', () => {
     const raw = JSON.stringify({ version: 1, projects: [] });
-    render(<App service={makeService(createMemoryStorage({ [STORAGE_KEY]: raw }))} />);
+    render(
+      <App
+        service={makeService(createMemoryStorage({ [STORAGE_KEY]: raw }))}
+        github={idleGithub()}
+      />,
+    );
     expect(
       screen.getByText('Brak projektów. Wpisz nazwę powyżej i wybierz „Dodaj”.'),
     ).toBeDefined();
@@ -107,7 +131,7 @@ describe('App', () => {
     const storage = createMemoryStorage();
     const service = makeService(storage);
     const other = makeService(storage);
-    render(<App service={service} />);
+    render(<App service={service} github={idleGithub()} />);
     await user.click(screen.getByRole('button', { name: 'Edytuj Menu' }));
     await user.clear(screen.getByLabelText('Etap'));
     await user.type(screen.getByLabelText('Etap'), 'W trakcie pisania');
@@ -140,7 +164,7 @@ describe('App — status filter', () => {
     });
     const service = makeService(storage);
     const other = makeService(storage);
-    render(<App service={service} />);
+    render(<App service={service} github={idleGithub()} />);
     return { user: userEvent.setup(), storage, service, other };
   }
 
@@ -156,7 +180,7 @@ describe('App — status filter', () => {
     expect(names()).toEqual(['Consol', 'Kapitał i budżet']);
     expect(document.activeElement).toBe(button('Aktywne 2'));
     cleanup();
-    render(<App service={service} />);
+    render(<App service={service} github={idleGithub()} />);
     expect(pressed()).toEqual(['Wszystkie 5']);
     expect(names()).toHaveLength(5);
   });
@@ -174,7 +198,12 @@ describe('App — status filter', () => {
     setup([]);
     expect(screen.queryByRole('group', { name: 'Filtr statusu' })).toBeNull();
     cleanup();
-    render(<App service={makeService(createMemoryStorage({ [STORAGE_KEY]: '{' }))} />);
+    render(
+      <App
+        service={makeService(createMemoryStorage({ [STORAGE_KEY]: '{' }))}
+        github={idleGithub()}
+      />,
+    );
     expect(screen.queryByRole('group', { name: 'Filtr statusu' })).toBeNull();
   });
 
@@ -325,7 +354,7 @@ describe('App — backup', () => {
     const storage = createMemoryStorage({ [STORAGE_KEY]: raw });
     const service = makeService(storage);
     const other = makeService(storage);
-    render(<App service={service} />);
+    render(<App service={service} github={idleGithub()} />);
     return { user: userEvent.setup(), storage, service, other };
   }
 
@@ -361,7 +390,7 @@ describe('App — backup', () => {
     expect(status()).toBe('Zaimportowano kopię. Liczba projektów: 2.');
     expect(document.activeElement).toBe(screen.getByRole('main'));
     cleanup();
-    render(<App service={makeService(storage)} />);
+    render(<App service={makeService(storage)} github={idleGithub()} />);
     expect(names()).toEqual(['Menu', 'Ideas']);
   });
 
@@ -400,7 +429,7 @@ describe('App — messages and focus after T05', () => {
 
   it('clears the old message when a bad file is chosen', async () => {
     const user = userEvent.setup();
-    render(<App service={makeService(createMemoryStorage())} />);
+    render(<App service={makeService(createMemoryStorage())} github={idleGithub()} />);
     const input = screen.getByLabelText('Plik kopii');
     await user.upload(input, new File([serializeBackup(seedProjects, 1000)], 'kopia.json'));
     await user.click(await screen.findByRole('button', { name: 'Zastąp projekty' }));
@@ -413,7 +442,7 @@ describe('App — messages and focus after T05', () => {
   it('keeps focus on the export button when another window breaks the data', () => {
     const storage = createMemoryStorage();
     const service = makeService(storage);
-    render(<App service={service} />);
+    render(<App service={service} github={idleGithub()} />);
     const exportButton = button('Eksportuj kopię');
     exportButton.focus();
     storage.setItem(STORAGE_KEY, '{');
@@ -421,5 +450,106 @@ describe('App — messages and focus after T05', () => {
     expect(button('Eksportuj kopię')).toBe(exportButton);
     expect(document.activeElement).toBe(exportButton);
     expect(exportButton.getAttribute('aria-disabled')).toBe('true');
+  });
+});
+
+describe('App — GitHub', () => {
+  const button = (name: string) => screen.getByRole('button', { name });
+  const status = () => screen.getByRole('status').textContent;
+  const refresh = 'Odśwież dane z GitHuba';
+  const consol = seedProjects.find((p) => p.id === 'consol')!;
+  const idea: Project = {
+    ...consol,
+    id: 'pomysl',
+    name: 'Pomysł',
+    links: { repo: null, pr: null, deploy: null },
+  };
+
+  function setup(raw = JSON.stringify({ version: 1, projects: [consol, idea] })) {
+    const storage = createMemoryStorage({ [STORAGE_KEY]: raw });
+    let reply: GithubFetchResult = {
+      ok: true,
+      snapshot: {
+        fetchedAt: 1000,
+        commits: [],
+        pulls: [{ number: 12, title: 'Spec T06', draft: false, ci: 'passed' }],
+        morePulls: false,
+      },
+    };
+    const fetchSnapshot = vi.fn<(ref: RepoRef) => Promise<GithubFetchResult>>(() =>
+      Promise.resolve(reply),
+    );
+    const github = createGithubService({
+      client: { fetchSnapshot },
+      cache: createGithubCache(storage),
+      now: () => 1000,
+    });
+    render(
+      <StrictMode>
+        <App service={makeService(storage)} github={github} />
+      </StrictMode>,
+    );
+    return {
+      user: userEvent.setup(),
+      storage,
+      raw,
+      asked: () => fetchSnapshot.mock.calls.map(([ref]) => ref.name),
+      setReply: (next: GithubFetchResult) => (reply = next),
+    };
+  }
+
+  it('fetches missing data once on open, silently, only for GitHub repos', async () => {
+    const { asked } = setup();
+    const card = within(screen.getByRole('article', { name: 'Consol' }));
+    expect(await card.findByRole('link', { name: '#12 Spec T06' })).toBeDefined();
+    expect(asked()).toEqual(['Consol']);
+    expect(status()).toBe('');
+    const other = within(screen.getByRole('article', { name: 'Pomysł' }));
+    expect(other.queryByRole('heading', { name: 'GitHub' })).toBeNull();
+  });
+
+  it('fetches a repo added in the edit form', async () => {
+    const { user, asked } = setup();
+    await screen.findByRole('link', { name: '#12 Spec T06' });
+    await user.click(button('Edytuj Pomysł'));
+    await user.type(screen.getByLabelText(/repo/i), 'https://github.com/KokkerStar/Menu');
+    await user.click(button('Zapisz'));
+    expect(await screen.findAllByRole('link', { name: '#12 Spec T06' })).toHaveLength(2);
+    expect(asked()).toEqual(['Consol', 'Menu']);
+  });
+
+  it.each<[GithubFetchResult | null, string]>([
+    [null, 'Odświeżono dane z GitHuba.'],
+    [{ ok: false, reason: 'notFound' }, 'Odświeżono dane z GitHuba. Repo z błędem: 1.'],
+    [
+      { ok: false, reason: 'network' },
+      'Brak połączenia z GitHubem. Pokazuję ostatnio pobrane dane.',
+    ],
+    [
+      { ok: false, reason: 'rateLimited', until: 5000 },
+      'GitHub ograniczył liczbę zapytań. Pokazuję ostatnio pobrane dane.',
+    ],
+  ])('refreshes on demand and reports the result (%j)', async (reply, message) => {
+    const { user, storage, raw, asked, setReply } = setup();
+    await screen.findByRole('link', { name: '#12 Spec T06' });
+    if (reply) setReply(reply);
+    await user.click(await screen.findByRole('button', { name: refresh }));
+    await screen.findByText(message);
+    expect(status()).toBe(message);
+    expect(asked()).toEqual(['Consol', 'Consol']);
+    expect(document.activeElement).toBe(button(refresh));
+    expect(screen.getByRole('link', { name: '#12 Spec T06' })).toBeDefined();
+    expect(storage.getItem(STORAGE_KEY)).toBe(raw);
+    await user.click(button('Eksportuj kopię'));
+    expect(vi.mocked(downloadTextFile).mock.calls[0]![1]).not.toContain('Spec T06');
+  });
+
+  it('hides the refresh button without repos and on a read error', () => {
+    setup(JSON.stringify({ version: 1, projects: [idea] }));
+    expect(screen.queryByRole('button', { name: refresh })).toBeNull();
+    cleanup();
+    const { asked } = setup('{');
+    expect(screen.queryByRole('button', { name: refresh })).toBeNull();
+    expect(asked()).toEqual([]);
   });
 });

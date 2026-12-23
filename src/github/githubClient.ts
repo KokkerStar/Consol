@@ -95,10 +95,7 @@ function buildSnapshot(
   });
 }
 
-export function createGithubClient(deps: {
-  fetch: typeof fetch;
-  now: () => number;
-}): GithubClient {
+export function createGithubClient(deps: { fetch: typeof fetch; now: () => number }): GithubClient {
   async function getJson(url: string, emptyRepoBody?: unknown): Promise<JsonResult> {
     try {
       const response = await deps.fetch(url, {

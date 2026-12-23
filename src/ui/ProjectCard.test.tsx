@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { UpdateResult } from '../app/projectService';
 import type { Project } from '../domain/project';
 import { ProjectCard } from './ProjectCard';
 
 afterEach(cleanup);
+
+const okSave = (): UpdateResult => ({ ok: true });
 
 function makeProject(overrides: Partial<Project> = {}): Project {
   return {
@@ -23,7 +27,7 @@ function makeProject(overrides: Partial<Project> = {}): Project {
 
 describe('ProjectCard', () => {
   it('shows name, status label, stage and next step', () => {
-    render(<ProjectCard project={makeProject()} />);
+    render(<ProjectCard project={makeProject()} onSave={okSave} />);
     expect(screen.getByRole('heading', { level: 2, name: 'Menu' })).toBeDefined();
     expect(screen.getByText('prawie gotowy')).toBeDefined();
     expect(screen.getByText('T26 — odejmowanie zapasów')).toBeDefined();
@@ -37,25 +41,83 @@ describe('ProjectCard', () => {
       { date: '2026-12-03', text: 'trzecia' },
       { date: '2026-12-04', text: 'najnowsza' },
     ];
-    render(<ProjectCard project={makeProject({ recentChanges })} />);
+    render(<ProjectCard project={makeProject({ recentChanges })} onSave={okSave} />);
     expect(screen.getByText('najnowsza')).toBeDefined();
     expect(screen.getByText('druga')).toBeDefined();
     expect(screen.queryByText('najstarsza')).toBeNull();
   });
 
   it('shows a dash for an empty stage', () => {
-    render(<ProjectCard project={makeProject({ stage: '' })} />);
+    render(<ProjectCard project={makeProject({ stage: '' })} onSave={okSave} />);
     expect(screen.getByText('—')).toBeDefined();
   });
 
   it('renders only safe links, opening in a new tab', () => {
     const links = { repo: 'https://github.com/KokkerStar/Menu', pr: 'http://x', deploy: null };
-    render(<ProjectCard project={makeProject({ links })} />);
+    render(<ProjectCard project={makeProject({ links })} onSave={okSave} />);
     const repo = screen.getByRole('link', { name: 'Repo' });
     expect(repo.getAttribute('href')).toBe('https://github.com/KokkerStar/Menu');
     expect(repo.getAttribute('target')).toBe('_blank');
     expect(repo.getAttribute('rel')).toBe('noopener noreferrer');
     expect(screen.queryByRole('link', { name: 'PR' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Wdrożenie' })).toBeNull();
+  });
+
+  it('shows notes only when they are not empty', () => {
+    render(<ProjectCard project={makeProject({ notes: 'Pamiętaj o T27' })} onSave={okSave} />);
+    expect(screen.getByText('Notatki')).toBeDefined();
+    expect(screen.getByText('Pamiętaj o T27')).toBeDefined();
+    cleanup();
+    render(<ProjectCard project={makeProject({ notes: '' })} onSave={okSave} />);
+    expect(screen.queryByText('Notatki')).toBeNull();
+  });
+
+  it('names the recent changes region by its heading', () => {
+    render(<ProjectCard project={makeProject()} onSave={okSave} />);
+    expect(screen.getByRole('region', { name: 'Ostatnie zmiany' })).toBeDefined();
+  });
+
+  it('opens the edit form with focus on status and current values', async () => {
+    const user = userEvent.setup();
+    render(<ProjectCard project={makeProject()} onSave={okSave} />);
+    await user.click(screen.getByRole('button', { name: 'Edytuj Menu' }));
+    expect(screen.getByRole('form', { name: 'Edycja: Menu' })).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByLabelText('Status'));
+    expect((screen.getByLabelText('Etap') as HTMLInputElement).value).toBe(
+      'T26 — odejmowanie zapasów',
+    );
+  });
+
+  it.each([
+    [
+      'Anuluj',
+      async (user: ReturnType<typeof userEvent.setup>) => {
+        await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+      },
+    ],
+    [
+      'Escape',
+      async (user: ReturnType<typeof userEvent.setup>) => {
+        await user.keyboard('{Escape}');
+      },
+    ],
+  ])('closes without saving on %s and returns focus', async (_, close) => {
+    const user = userEvent.setup();
+    const onSave = vi.fn(okSave);
+    render(<ProjectCard project={makeProject()} onSave={onSave} />);
+    await user.click(screen.getByRole('button', { name: 'Edytuj Menu' }));
+    await close(user);
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edytuj Menu' }));
+  });
+
+  it('returns to the view with focus on Edytuj after a successful save', async () => {
+    const user = userEvent.setup();
+    render(<ProjectCard project={makeProject()} onSave={okSave} />);
+    await user.click(screen.getByRole('button', { name: 'Edytuj Menu' }));
+    await user.click(screen.getByRole('button', { name: 'Zapisz' }));
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edytuj Menu' }));
   });
 });

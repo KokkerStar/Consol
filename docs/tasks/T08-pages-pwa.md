@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed · czeka na akceptację Dawida (razem z D18 i D19)
+approved · zaakceptowane przez Dawida 2026-12-23 · plan: [`T08-pages-pwa.plan.md`](T08-pages-pwa.plan.md)
 
 ## Cel
 
@@ -28,7 +28,7 @@ Consol działa pod `https://kokkerstar.github.io/Consol/`, da się go zainstalow
 3. **Publikacja:** `deploy.yml`, adres w `README.md`.
 4. **Checki i PR:** `npm run check` zielone; gałąź `t08-pages-pwa`, PR z szablonu. Gotowe, gdy CI jest zielone na SHA z raportu.
 
-Plan `T08-pages-pwa.plan.md` powstaje po akceptacji specyfikacji.
+Treść testów i wskazówki: [`T08-pages-pwa.plan.md`](T08-pages-pwa.plan.md).
 
 ### Kroki Dawida
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed · czeka na akceptację Dawida (razem z D14 i D15)
+approved · zaakceptowane przez Dawida 2026-12-23 · plan: [`T05-json-backup.plan.md`](T05-json-backup.plan.md)
 
 ## Cel
 
@@ -24,7 +24,7 @@ Jednym kliknięciem pobieram plik z kopią wszystkich projektów, a z takiego pl
 4. **UI, kopia:** `downloadTextFile`, `BackupPanel`, podłączenie w `App`, style.
 5. **Checki i PR:** `npm run check` zielone; gałąź `t05-json-backup`, PR z szablonu. Gotowe, gdy CI jest zielone na SHA z raportu.
 
-Plan z treścią testów (`T05-json-backup.plan.md`) powstaje po akceptacji.
+Treść testów i wskazówki: [`T05-json-backup.plan.md`](T05-json-backup.plan.md).
 
 ## Kontrakty
 

@@ -161,9 +161,7 @@ describe('App', () => {
         theme={lightTheme()}
       />,
     );
-    expect(
-      screen.getByText('Brak projektów. Wpisz nazwę powyżej i wybierz „Dodaj”.'),
-    ).toBeDefined();
+    expect(screen.getByText('Brak projektów. Wpisz nazwę powyżej i wybierz plus.')).toBeDefined();
     expect(screen.getByRole('form', { name: 'Dodaj projekt' })).toBeDefined();
   });
 
@@ -588,7 +586,6 @@ describe('App — GitHub', () => {
     const { user, storage, raw, asked, setReply } = setup();
     await screen.findByRole('link', { name: '#12 Spec T06' });
     if (reply) setReply(reply);
-    await openSettings(user);
     await user.click(await screen.findByRole('button', { name: refresh }));
     await screen.findByText(message);
     expect(status()).toBe(message);
@@ -596,19 +593,65 @@ describe('App — GitHub', () => {
     expect(document.activeElement).toBe(button(refresh));
     expect(screen.getByRole('link', { name: '#12 Spec T06' })).toBeDefined();
     expect(storage.getItem(STORAGE_KEY)).toBe(raw);
+    await openSettings(user);
     await user.click(button('Eksportuj kopię'));
     expect(vi.mocked(downloadTextFile).mock.calls[0]![1]).not.toContain('Spec T06');
   });
 
-  it('hides the refresh button without repos and on a read error', async () => {
-    const { user } = setup(JSON.stringify({ version: 1, projects: [idea] }));
-    await openSettings(user);
-    expect(screen.queryByRole('button', { name: refresh })).toBeNull();
+  it('hides the refresh button without repos and on a read error', () => {
+    const anyRefresh = () => screen.queryByRole('button', { name: /GitHuba|Pobieram/ });
+    setup(JSON.stringify({ version: 1, projects: [idea] }));
+    expect(anyRefresh()).toBeNull();
     cleanup();
     const { asked } = setup('{');
-    await openSettings(user);
-    expect(screen.queryByRole('button', { name: refresh })).toBeNull();
+    expect(anyRefresh()).toBeNull();
     expect(asked()).toEqual([]);
+  });
+
+  it('says that a refresh is running until the result comes', async () => {
+    let answer: (result: GithubFetchResult) => void = () => {};
+    const github = createGithubService({
+      client: { fetchSnapshot: () => new Promise((resolve) => (answer = resolve)) },
+      cache: createGithubCache(createMemoryStorage()),
+      now: () => 1000,
+    });
+    const raw = JSON.stringify({ version: 1, projects: [consol] });
+    const service = makeService(createMemoryStorage({ [STORAGE_KEY]: raw }));
+    render(<App service={service} github={github} theme={lightTheme()} />);
+    const snapshot = { fetchedAt: 1000, commits: [], pulls: [], morePulls: false };
+    expect(button('Pobieram dane…')).toBeDefined();
+    expect(status()).toBe('');
+    await act(async () => answer({ ok: true, snapshot }));
+    expect(status()).toBe('');
+
+    await userEvent.setup().click(button(refresh));
+    expect(status()).toBe('Pobieram dane z GitHuba…');
+    await act(async () => answer({ ok: true, snapshot }));
+    expect(status()).toBe('Odświeżono dane z GitHuba.');
+  });
+
+  it('shows the limit on the main screen only while a repo is on the board', () => {
+    const blockedUntil = Date.now() + 600_000;
+    const cache = createGithubCache(createMemoryStorage());
+    cache.save({ blockedUntil, snapshots: new Map() });
+    const github = createGithubService({
+      client: { fetchSnapshot: () => new Promise(() => {}) },
+      cache,
+      now: () => Date.now(),
+    });
+    const storage = createMemoryStorage({
+      [STORAGE_KEY]: JSON.stringify({ version: 1, projects: [consol] }),
+    });
+    const service = makeService(storage);
+    render(<App service={service} github={github} theme={lightTheme()} />);
+    const limit = () => screen.queryByText(/^Limit zapytań GitHuba/);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(limit()).not.toBeNull();
+    for (const raw of [JSON.stringify({ version: 1, projects: [idea] }), '{']) {
+      storage.setItem(STORAGE_KEY, raw);
+      act(() => service.refresh());
+      expect(limit()).toBeNull();
+    }
   });
 });
 
@@ -634,7 +677,6 @@ describe('App — GitHub messages and focus after T06', () => {
     });
     render(<App service={makeService(storage)} github={github} theme={lightTheme()} />);
     const user = userEvent.setup();
-    await openSettings(user);
     await user.click(await screen.findByRole('button', { name: refresh }));
     expect(await screen.findByText('Odświeżono dane z GitHuba. Repo z błędem: 1.')).toBeDefined();
   });
@@ -643,7 +685,7 @@ describe('App — GitHub messages and focus after T06', () => {
   it.each([
     ['breaks the data', '{'],
     ['removes the last repo', JSON.stringify({ version: 1, projects: [noRepo] })],
-  ])('moves focus to the panel when another window %s', async (_, raw) => {
+  ])('moves focus to main when another window %s and keeps the settings open', async (_, raw) => {
     const storage = createMemoryStorage();
     const service = makeService(storage);
     const github = createGithubService({
@@ -661,12 +703,12 @@ describe('App — GitHub messages and focus after T06', () => {
       act(() => service.refresh());
     };
 
-    await openSettings(userEvent.setup());
     button('Pobieram dane…').focus();
     update(raw);
-    expect(document.activeElement).toBe(panel('Ustawienia i dane'));
+    expect(document.activeElement).toBe(screen.getByRole('main'));
 
     update(JSON.stringify({ version: 1, projects: [consol] }));
+    await openSettings(userEvent.setup());
     button('Eksportuj kopię').focus();
     update(raw);
     expect(document.activeElement).toBe(button('Eksportuj kopię'));
@@ -742,13 +784,12 @@ describe('App — icon toolbar and theme', () => {
       screen.queryByRole('group', { name: 'Filtr statusu' }),
       screen.queryByRole('button', { name: 'Eksportuj kopię' }),
       screen.queryByRole('button', { name: 'Importuj kopię' }),
-      screen.queryByRole('button', { name: 'Pobieram dane…' }),
     ];
-    expect(tools()).toEqual([null, null, null, null]);
+    expect(tools()).toEqual([null, null, null]);
     await openSettings(user);
-    expect(tools().map((tool) => tool !== null)).toEqual([false, true, true, true]);
+    expect(tools().map((tool) => tool !== null)).toEqual([false, true, true]);
     await openFilter(user);
-    expect(tools().map((tool) => tool !== null)).toEqual([true, false, false, false]);
+    expect(tools().map((tool) => tool !== null)).toEqual([true, false, false]);
     expect(button('Wszystkie 5').getAttribute('aria-pressed')).toBe('true');
   });
 
@@ -787,6 +828,27 @@ describe('App — icon toolbar and theme', () => {
     act(() => service.refresh());
     expect(filterIcon()).toBeNull();
     expect(screen.getByRole('alert').textContent).toContain('otwórz „Ustawienia i dane”');
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
+
+  it.each([
+    ['Wyczyść filtr', 'Aktywne 2', []],
+    ['Pokaż wszystkie', 'Pomysły 0', [{ ...seedProjects[0]!, status: 'idea' as const }]],
+  ])('moves focus to main when another window hides „%s”', async (name, filter, projects) => {
+    const { user, storage, service } = setup();
+    await chooseFilter(user, filter);
+    button(name).focus();
+    storage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, projects }));
+    act(() => service.refresh());
+    expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
+
+  it('moves focus to main when another window breaks the data under the add form', () => {
+    const { storage, service } = setup();
+    screen.getByLabelText('Nowy projekt').focus();
+    storage.setItem(STORAGE_KEY, '{');
+    act(() => service.refresh());
     expect(document.activeElement).toBe(screen.getByRole('main'));
   });
 

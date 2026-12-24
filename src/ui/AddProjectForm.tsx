@@ -2,6 +2,8 @@ import { useRef, useState, type FormEvent } from 'react';
 import type { AddResult } from '../app/projectService';
 import type { NameError } from '../domain/createProject';
 import { LIMITS } from '../domain/project';
+import { PlusIcon } from './icons';
+import { useReturnFocusToMain } from './useReturnFocusToMain';
 
 function formatNameError(error: NameError): string {
   if (error === 'empty') {
@@ -15,6 +17,8 @@ export function AddProjectForm({ onAdd }: { onAdd: (name: string) => AddResult }
   const [fieldError, setFieldError] = useState<NameError | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  useReturnFocusToMain(formRef);
 
   const inputId = 'add-project-name';
   const errorId = 'add-project-error';
@@ -40,7 +44,13 @@ export function AddProjectForm({ onAdd }: { onAdd: (name: string) => AddResult }
   }
 
   return (
-    <form className="add-form" noValidate aria-label="Dodaj projekt" onSubmit={handleSubmit}>
+    <form
+      ref={formRef}
+      className="add-form"
+      noValidate
+      aria-label="Dodaj projekt"
+      onSubmit={handleSubmit}
+    >
       <label className="add-form__label" htmlFor={inputId}>
         Nowy projekt
       </label>
@@ -58,8 +68,8 @@ export function AddProjectForm({ onAdd }: { onAdd: (name: string) => AddResult }
           aria-describedby={fieldError ? errorId : undefined}
           onChange={(event) => setName(event.target.value)}
         />
-        <button type="submit" className="btn btn--primary add-form__submit">
-          Dodaj
+        <button type="submit" className="btn btn--primary add-form__submit" aria-label="Dodaj">
+          <PlusIcon />
         </button>
       </div>
       {fieldError ? (

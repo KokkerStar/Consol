@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed · czeka na akceptację Dawida (razem z D20) · plan powstanie po akceptacji
+approved · zaakceptowane przez Dawida 2026-12-24 · plan: [`T07-role-prompts.plan.md`](T07-role-prompts.plan.md)
 
 ## Cel
 
@@ -26,6 +26,8 @@ Na karcie projektu jednym kliknięciem kopiuję gotowy prompt startowy dla Archi
 2. **Domena:** `prompts.ts`.
 3. **UI:** `copyText`, `PromptSection`, podłączenie w `App`, style.
 4. **Checki i PR:** `npm run check` zielone; gałąź `t07-role-prompts`, PR z szablonu. Gotowe, gdy CI jest zielone na SHA z raportu.
+
+Treść testów i wskazówki: [`T07-role-prompts.plan.md`](T07-role-prompts.plan.md).
 
 ## Kontrakty
 
@@ -110,7 +112,7 @@ export function copyText(text: string): Promise<boolean>;
 
 - Trzy przyciski: „Architekt”, „Budowniczy” i „Review PR #{N}” (bez numeru: „Review”). Nazwa dostępna: `{tekst przycisku}: kopiuj prompt, {nazwa projektu}`. Zmiana numeru zmienia tylko tekst; element DOM i fokus zostają.
 - Prompt powstaje w chwili kliknięcia, z bieżących propsów.
-- **Sukces:** `role="status"` w tej sekcji pokazuje „Skopiowano prompt: {tekst przycisku}.” i czyści się po 4 s. Fokus zostaje na przycisku. Element `role="status"` jest w DOM od początku.
+- **Sukces:** komunikat w tej sekcji pokazuje „Skopiowano prompt: {tekst przycisku}.” i czyści się po 4 s. Fokus zostaje na przycisku. Element komunikatu ma `aria-live="polite"`, jest w DOM od początku i nie ma `role="status"`, bo ta rola należy do komunikatu aplikacji.
 - **Porażka:** pod przyciskami pojawia się `role="alert"` „Nie udało się skopiować. Zaznacz i skopiuj tekst poniżej.”, pole `textarea` tylko do odczytu z etykietą „Treść promptu” oraz „Zamknij”. Fokus przechodzi do pola, a cały tekst jest zaznaczony. „Zamknij” i Escape chowają blok i oddają fokus klikniętemu przyciskowi. Kolejne udane kopiowanie też chowa blok.
 - Przy szybkich kliknięciach wynik pokazuje tylko ostatnie z nich. Odmontowanie sekcji czyści zegar.
 

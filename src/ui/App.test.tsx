@@ -614,3 +614,51 @@ describe('App — GitHub messages and focus after T06', () => {
     expect(document.activeElement).toBe(button('Eksportuj kopię'));
   });
 });
+
+describe('App — role prompts', () => {
+  const consol = seedProjects.find((p) => p.id === 'consol')!;
+  const idea: Project = {
+    ...consol,
+    id: 'pomysl',
+    name: 'Pomysł',
+    links: { repo: null, pr: null, deploy: null },
+  };
+  const prompts = (name: string) =>
+    within(screen.getByRole('article', { name }))
+      .queryAllByRole('button', { name: /kopiuj prompt/ })
+      .map((b) => b.textContent);
+
+  it('offers prompts only for GitHub repos and follows the open PR', async () => {
+    const raw = JSON.stringify({ version: 1, projects: [consol, idea] });
+    const storage = createMemoryStorage({ [STORAGE_KEY]: raw });
+    let answer: (result: GithubFetchResult) => void = () => {};
+    const github = createGithubService({
+      client: { fetchSnapshot: () => new Promise((resolve) => (answer = resolve)) },
+      cache: createGithubCache(createMemoryStorage()),
+      now: () => 1000,
+    });
+    const user = userEvent.setup();
+    render(<App service={makeService(storage)} github={github} />);
+    expect(prompts('Consol')).toEqual(['Architekt', 'Budowniczy', 'Review']);
+    expect(prompts('Pomysł')).toEqual([]);
+
+    const review = screen.getByRole('button', { name: 'Review: kopiuj prompt, Consol' });
+    review.focus();
+    const pulls = [{ number: 12, title: 'Obcy tytuł', draft: false, ci: null }];
+    await act(async () =>
+      answer({ ok: true, snapshot: { fetchedAt: 1000, commits: [], pulls, morePulls: false } }),
+    );
+    expect(prompts('Consol')).toEqual(['Architekt', 'Budowniczy', 'Review PR #12']);
+    expect(document.activeElement).toBe(review);
+
+    await user.click(review);
+    expect(await screen.findByText('Skopiowano prompt: Review PR #12.')).toBeDefined();
+    const copied = await navigator.clipboard.readText();
+    expect(copied).toContain('https://github.com/KokkerStar/Consol/pull/12');
+    expect(copied).not.toContain('Obcy tytuł');
+    expect(storage.getItem(STORAGE_KEY)).toBe(raw);
+
+    await user.click(screen.getByRole('button', { name: 'Edytuj Consol' }));
+    expect(prompts('Consol')).toEqual([]);
+  });
+});

@@ -25,6 +25,7 @@ import { downloadTextFile } from './downloadTextFile';
 import { GithubBar } from './GithubBar';
 import { GithubSection } from './GithubSection';
 import { ProjectCard } from './ProjectCard';
+import { PromptSection } from './PromptSection';
 import { StatusFilterBar } from './StatusFilterBar';
 
 function refreshMessage({ updated, failed, stopped }: RefreshSummary): string {
@@ -71,10 +72,15 @@ export function App({ service, github }: { service: ProjectService; github: Gith
     setStatusMessage(refreshMessage(await github.refreshAll(repos)));
   }
 
-  function renderGithub(project: Project) {
+  function renderRepoSections(project: Project) {
     const repo = parseRepoRef(project.links.repo);
-    return repo === null ? null : (
-      <GithubSection repo={repo} entry={githubState.entries.get(repoKey(repo)) ?? null} />
+    if (repo === null) return null;
+    const entry = githubState.entries.get(repoKey(repo)) ?? null;
+    return (
+      <>
+        <GithubSection repo={repo} entry={entry} />
+        <PromptSection project={project} repo={repo} snapshot={entry?.snapshot ?? null} />
+      </>
     );
   }
 
@@ -251,7 +257,7 @@ export function App({ service, github }: { service: ProjectService; github: Gith
                   onRemove={() => handleRemove(project)}
                   onEditingChange={(editing) => handleEditingChange(project, editing)}
                 >
-                  {renderGithub(project)}
+                  {renderRepoSections(project)}
                 </ProjectCard>
               </li>
             ))}

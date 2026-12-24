@@ -20,6 +20,8 @@ function createWorld() {
   const world = {
     online: true,
     cacheBroken: false,
+    /** HTML, którego zapis do cache trwa dłużej. */
+    slowPage: null as string | null,
     asked: [] as string[],
     server,
     stores,
@@ -43,7 +45,9 @@ function createWorld() {
         return body === undefined ? undefined : new Response(body);
       },
       put: async (key: Key, response: Response) => {
-        store.set(toUrl(key), await response.text());
+        const body = await response.text();
+        if (body === world.slowPage) await new Promise((done) => setTimeout(done, 20));
+        store.set(toUrl(key), body);
       },
       delete: async (key: Key) => store.delete(toUrl(key)),
       keys: async () => [...store.keys()].map((url) => ({ url })),
@@ -141,6 +145,15 @@ describe('service worker', () => {
     expect(world.body(INDEX)).toBe(page('v1'));
     expect(world.files()).toEqual(expect.arrayContaining(shell('v1')));
     expect(world.files()).not.toContain(asset('v2.css'));
+  });
+
+  it('keeps a complete version when two visits overlap', async () => {
+    world.slowPage = page('v1');
+    const older = world.visit();
+    world.deploy('v2');
+    await Promise.all([older, world.visit()]);
+    expect(world.body(INDEX)).toBe(page('v2'));
+    expect(world.files()).toEqual(shell('v2'));
   });
 
   it('rebuilds a cache deleted by another app', async () => {

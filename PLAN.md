@@ -111,6 +111,7 @@ type ConsolBackup = {     // plik eksportu/importu (T05)
 | T07 | (Etap 2) Szablony promptów ról (Architekt, Budowniczy, review) z kopiowaniem do schowka | T02 |
 | T08 | (Etap 2) PWA + GitHub Pages | T05 |
 | T09 | (Etap 2) Pasek ikon: filtr i ustawienia w panelach, motyw jasny i ciemny | T07, T08 |
+| T10 | (Etap 2) Ikona plus zamiast „Dodaj”, odświeżanie GitHuba ikoną w nagłówku | T09 |
 
 Specyfikacje: `docs/tasks/`. Kolejną Architekt pisze po merge poprzedniego zadania; zadanie z kilkoma warstwami dostaje plan `TNN-slug.plan.md` (skill `writing-plans`).
 
@@ -142,3 +143,4 @@ Nowe wiersze dostają status `propozycja`; `zatwierdzone` tylko po słowach Dawi
 | 2026-12-23 | D20. Szablony promptów są stałe w kodzie i kopiowane z karty projektu z repo na GitHubie: trzy przyciski (Architekt, Budowniczy, Review) wypełnione adresem repo, numerem PR-a, etapem i następnym krokiem; zadanie wybiera agent na podstawie repo, a teksty z GitHuba (tytuły PR-ów i commitów) nie wchodzą do promptu | zatwierdzone (Dawid, 2026-12-24) |
 | 2026-12-24 | D21. Filtr oraz kopia danych z odświeżaniem GitHuba są w dwóch niemodalnych panelach za ikonami w nagłówku; zastępuje z D12 miejsce filtrów (liczniki jako przyciski w nagłówku), reszta D12 zostaje. Wybrany filtr jest widoczny bez otwierania panelu; import jest dostępny także przy uszkodzonym zapisie | zatwierdzone (Dawid, 2026-12-24) |
 | 2026-12-24 | D22. Motyw jasny i ciemny: do pierwszego wyboru jak w systemie, potem wybór użytkownika w osobnym kluczu `consol.theme.v1`, poza modelem `Project` i kopią JSON; przełącznik ma dwie pozycje, bez „jak w systemie” | zatwierdzone (Dawid, 2026-12-24) |
+| 2026-12-24 | D23. Odświeżanie danych z GitHuba jest ikoną w nagłówku, a tekst o limicie zapytań stoi pod komunikatem w nagłówku; zmienia z D21 miejsce odświeżania (panel ustawień), reszta D21 zostaje. „Dodaj” to ikona plus obok pola, formularz „Nowy projekt” zostaje na wierzchu (D11). Na telefonie ikony są w osobnym wierszu pod tytułem | zatwierdzone (Dawid, 2026-12-24) |

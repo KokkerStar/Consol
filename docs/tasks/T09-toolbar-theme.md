@@ -2,7 +2,7 @@
 
 ## Status
 
-approved · zaakceptowane przez Dawida 2026-12-24 · plan: [`T09-toolbar-theme.plan.md`](T09-toolbar-theme.plan.md)
+done · zmergowane w PR #19 (2026-12-24) · zaakceptowane przez Dawida 2026-12-24 · plan: [`T09-toolbar-theme.plan.md`](T09-toolbar-theme.plan.md)
 
 ## Cel
 

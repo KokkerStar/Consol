@@ -12,6 +12,21 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <title>Consol</title>
+    <script>
+      // Motyw przed pierwszym rysowaniem; te same zasady co w src/app/themeService.ts.
+      {
+        let theme = null;
+        try {
+          theme = localStorage.getItem('consol.theme.v1');
+        } catch {
+          // Zablokowany zapis: motyw systemu.
+        }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

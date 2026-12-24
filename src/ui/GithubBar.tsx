@@ -29,7 +29,7 @@ export function GithubBar({
     const button = buttonRef.current;
     return () => {
       if (button !== null && button === document.activeElement) {
-        button.closest('main')?.focus({ preventScroll: true });
+        button.closest<HTMLElement>('[role="dialog"]')?.focus({ preventScroll: true });
       }
     };
   }, []);

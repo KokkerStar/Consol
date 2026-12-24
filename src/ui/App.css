@@ -1,4 +1,6 @@
 :root {
+  color-scheme: light;
+
   --color-bg: #f4f6f9;
   --color-surface: #ffffff;
   --color-border: #e2e8f0;
@@ -8,6 +10,7 @@
   --color-text-muted: #475569;
   --color-focus: #1d4ed8;
   --color-focus-hover: #1e40af;
+  --color-on-accent: #ffffff;
   --color-link-bg: #f8fafc;
   --color-link-hover: #eef2ff;
   --color-link-text: #1e3a8a;
@@ -26,9 +29,46 @@
   --status-idea-text: #334155;
 
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+  --shadow-panel: 0 12px 32px rgba(15, 23, 42, 0.22);
+  --count-overlay: rgba(15, 23, 42, 0.25);
   --radius-card: 12px;
   --radius-pill: 999px;
   --radius-link: 8px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #0f172a;
+  --color-surface: #1e293b;
+  --color-border: #334155;
+  --color-border-strong: #475569;
+  --color-input-border: #94a3b8;
+  --color-text: #f1f5f9;
+  --color-text-muted: #b6c2d2;
+  --color-focus: #93c5fd;
+  --color-focus-hover: #bfdbfe;
+  --color-on-accent: #0f172a;
+  --color-link-bg: #273449;
+  --color-link-hover: #334155;
+  --color-link-text: #bfdbfe;
+  --color-error: #fca5a5;
+  --color-error-hover: #fecaca;
+  --color-error-bg: #451a1a;
+  --color-error-border: #b91c1c;
+
+  --status-active-bg: #1e3a8a;
+  --status-active-text: #dbeafe;
+  --status-almostDone-bg: #78350f;
+  --status-almostDone-text: #fef3c7;
+  --status-done-bg: #14532d;
+  --status-done-text: #dcfce7;
+  --status-idea-bg: #334155;
+  --status-idea-text: #e2e8f0;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.2);
+  --shadow-panel: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --count-overlay: rgba(255, 255, 255, 0.35);
 }
 
 *,
@@ -62,7 +102,133 @@ body {
 }
 
 .app__header {
-  margin-bottom: 1.75rem;
+  /* Panele ikon ustawiają się względem nagłówka: mieszczą się w szerokości strony. */
+  position: relative;
+  margin-bottom: 0.75rem;
+}
+
+.app__bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.app__heading {
+  min-width: 0;
+}
+
+.app__tools {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+}
+
+.theme-toggle {
+  display: flex;
+  border-radius: var(--radius-link);
+  background-color: var(--color-border);
+}
+
+.theme-toggle__button,
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-link);
+  background-color: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.theme-toggle__button:hover {
+  color: var(--color-text);
+  border-color: var(--color-focus);
+}
+
+.theme-toggle__button[aria-pressed='true'],
+.icon-button {
+  border-color: var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.icon-button {
+  position: relative;
+}
+
+.icon-button:hover,
+.icon-button[aria-expanded='true'] {
+  border-color: var(--color-focus);
+  background-color: var(--color-link-hover);
+}
+
+.icon-button--active {
+  border-color: var(--color-focus);
+  background-color: var(--color-link-hover);
+  box-shadow: inset 0 0 0 1px var(--color-focus);
+}
+
+.theme-toggle__button:focus-visible,
+.icon-button:focus-visible,
+.icon-panel:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.icon-button__badge {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.4rem;
+  min-width: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-focus);
+  color: var(--color-on-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.icon-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(100%, 22rem);
+  padding: 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+  overflow-wrap: anywhere;
+}
+
+.icon-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.icon-panel__title {
+  margin: 0;
+  font-weight: 700;
 }
 
 .app__title {
@@ -83,7 +249,6 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-top: 1rem;
 }
 
 .filter-bar__button {
@@ -120,7 +285,7 @@ body {
 .filter-bar__button--active {
   background-color: var(--color-focus);
   border-color: var(--color-focus);
-  color: #ffffff;
+  color: var(--color-on-accent);
 }
 
 .filter-bar__button--active:hover {
@@ -143,8 +308,27 @@ body {
 }
 
 .filter-bar__button--active .filter-bar__count {
-  background-color: rgba(15, 23, 42, 0.25);
-  color: #ffffff;
+  background-color: var(--count-overlay);
+  color: var(--color-on-accent);
+}
+
+.filter-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.filter-note__text {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.app__main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
 .app__main:focus {
@@ -198,21 +382,18 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
-  margin-top: 0.75rem;
 }
 
 .backup__actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .github-bar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  margin-top: 0.75rem;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .github-bar__limit {
@@ -222,7 +403,8 @@ body {
 }
 
 .app__status {
-  margin: 0.5rem 0 1rem;
+  margin: 0.5rem 0 0;
+  padding-bottom: 0.25rem;
   min-height: 1.5rem;
   font-size: 0.9rem;
   font-weight: 500;
@@ -724,7 +906,7 @@ body {
 .btn--primary {
   background-color: var(--color-focus);
   border: 1px solid var(--color-focus);
-  color: #ffffff;
+  color: var(--color-on-accent);
 }
 
 .btn--primary:hover {
@@ -746,7 +928,7 @@ body {
 .btn--danger {
   background-color: var(--color-error);
   border: 1px solid var(--color-error);
-  color: #ffffff;
+  color: var(--color-on-accent);
 }
 
 .btn--danger:hover {
@@ -763,6 +945,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .theme-toggle__button,
+  .icon-button,
   .filter-bar__button,
   .card__link,
   .card__edit-button,

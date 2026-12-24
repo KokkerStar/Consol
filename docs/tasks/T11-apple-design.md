@@ -18,7 +18,7 @@ Interfejs reaguje od razu na dotyk, narzędzia są pod ręką w każdym miejscu 
 
 | Zalecenie | Zachowanie |
 | --- | --- |
-| Reakcja na naciśnięcie | każdy przycisk i link-przycisk od razu lekko się zmniejsza i ciemnieje (`:active`); style `:hover` działają tylko przy `hover: hover`, więc nie zostają po dotknięciu |
+| Reakcja na naciśnięcie | każdy przycisk i link-przycisk od razu lekko się zmniejsza i ciemnieje (`:active`); link tekstowy do PR-a lub commita dostaje tło i podkreślenie, bez zmiany układu; style `:hover` działają tylko przy `hover: hover`, więc nie zostają po dotknięciu |
 | Materiał i głębia | nagłówek jest przyklejony, półprzezroczysty, z rozmyciem i miękką krawędzią; do 480 px szerokości tytuł odjeżdża, a zostaje wiersz ikon |
 | Stałe miejsce w przestrzeni | panel wyrasta z ikony, która go otworzyła, i tą samą drogą znika; animację można odwrócić w trakcie |
 | Zmiana motywu | przenikanie 200 ms przez View Transitions; bez wsparcia przeglądarki zmiana natychmiastowa |
@@ -35,6 +35,7 @@ Interfejs reaguje od razu na dotyk, narzędzia są pod ręką w każdym miejscu 
 | Fokus klawiaturą na elemencie karty pod nagłówkiem | strona przewija się tak, że element jest widoczny |
 | Fokus lub klik na ikonie nagłówka po przewinięciu | strona zostaje w miejscu |
 | Komunikat w jednej linii | treść pod nagłówkiem się nie przesuwa |
+| Tekst powiększony do 200% na telefonie | tytuł i podtytuł zawijają się i nie nachodzą na ikony |
 
 ## Świadomie pominięte
 

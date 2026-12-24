@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useReturnFocusToMain } from './useReturnFocusToMain';
 
 /** `closing` to panel schowany, który oddaje fokus ikonie; `closed` zostawia fokus w spokoju. */
 type PanelState = 'closed' | 'open' | 'closing';
@@ -58,15 +59,7 @@ export function IconPanel({
     };
   }, [open]);
 
-  // Layout effect: sprzątanie działa, zanim ikona i panel znikną z DOM i zgubią fokus.
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    return () => {
-      if (root?.contains(document.activeElement)) {
-        document.querySelector('main')?.focus({ preventScroll: true });
-      }
-    };
-  }, []);
+  useReturnFocusToMain(rootRef);
 
   return (
     <div ref={rootRef}>

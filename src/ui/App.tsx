@@ -23,12 +23,14 @@ import { AddProjectForm } from './AddProjectForm';
 import './App.css';
 import { BackupPanel } from './BackupPanel';
 import { downloadTextFile } from './downloadTextFile';
-import { GithubBar } from './GithubBar';
+import { GithubLimit } from './GithubLimit';
+import { GithubRefreshButton } from './GithubRefreshButton';
 import { GithubSection } from './GithubSection';
 import { IconPanel } from './IconPanel';
 import { FilterIcon, GearIcon } from './icons';
 import { ProjectCard } from './ProjectCard';
 import { PromptSection } from './PromptSection';
+import { ShowAllButton } from './ShowAllButton';
 import { StatusFilterBar } from './StatusFilterBar';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -81,7 +83,7 @@ export function App({
   }, [service, github, repoSet]);
 
   async function handleGithubRefresh() {
-    setStatusMessage('');
+    setStatusMessage('Pobieram dane z GitHuba…');
     setStatusMessage(refreshMessage(await github.refreshAll(repos)));
   }
 
@@ -221,7 +223,14 @@ export function App({
           </div>
           <div className="app__tools">
             <ThemeToggle theme={themeState} onChange={theme.setTheme} />
-            {/* Stałe klucze: panel ustawień zostaje otwarty, gdy ikona filtra znika. */}
+            {/* Stałe klucze: otwarty panel zostaje, gdy sąsiednia ikona znika. */}
+            {repos.length > 0 ? (
+              <GithubRefreshButton
+                key="refresh"
+                loading={githubState.loading}
+                onRefresh={handleGithubRefresh}
+              />
+            ) : null}
             {showFilter ? (
               <IconPanel
                 key="filter"
@@ -250,22 +259,13 @@ export function App({
               title="Ustawienia i dane"
             >
               {() => (
-                <>
-                  <BackupPanel
-                    boardCount={state.kind === 'ready' ? state.projects.length : null}
-                    editing={drafts.size > 0}
-                    onExport={handleExport}
-                    onImport={handleImport}
-                    onAttempt={() => setStatusMessage('')}
-                  />
-                  {repos.length > 0 ? (
-                    <GithubBar
-                      loading={githubState.loading}
-                      blockedUntil={githubState.blockedUntil}
-                      onRefresh={handleGithubRefresh}
-                    />
-                  ) : null}
-                </>
+                <BackupPanel
+                  boardCount={state.kind === 'ready' ? state.projects.length : null}
+                  editing={drafts.size > 0}
+                  onExport={handleExport}
+                  onImport={handleImport}
+                  onAttempt={() => setStatusMessage('')}
+                />
               )}
             </IconPanel>
           </div>
@@ -273,6 +273,7 @@ export function App({
         <p role="status" className="app__status">
           {statusMessage}
         </p>
+        {repos.length > 0 ? <GithubLimit blockedUntil={githubState.blockedUntil} /> : null}
       </header>
 
       <main ref={mainRef} tabIndex={-1} className="app__main">
@@ -287,22 +288,18 @@ export function App({
         {showFilter && filter !== 'all' ? (
           <div className="filter-note">
             <p className="filter-note__text">Filtr: {FILTER_LABELS[filter]}</p>
-            <button type="button" className="btn btn--secondary" onClick={handleShowAll}>
-              Wyczyść filtr
-            </button>
+            <ShowAllButton label="Wyczyść filtr" onClick={handleShowAll} />
           </div>
         ) : null}
         {state.kind === 'error' ? null : visibleProjects.length === 0 ? (
           state.projects.length === 0 ? (
-            <p className="board-empty">Brak projektów. Wpisz nazwę powyżej i wybierz „Dodaj”.</p>
+            <p className="board-empty">Brak projektów. Wpisz nazwę powyżej i wybierz plus.</p>
           ) : (
             <div className="board-empty board-empty--filter">
               <p className="board-empty__text">
                 Brak projektów w filtrze „{FILTER_LABELS[filter]}”.
               </p>
-              <button type="button" className="btn btn--secondary" onClick={handleShowAll}>
-                Pokaż wszystkie
-              </button>
+              <ShowAllButton label="Pokaż wszystkie" onClick={handleShowAll} />
             </div>
           )
         ) : (

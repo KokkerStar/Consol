@@ -10,7 +10,7 @@ import { createGithubCache, GITHUB_CACHE_KEY } from './storage/githubCache';
 import { createProjectRepository, openStorage, STORAGE_KEY } from './storage/projectRepository';
 import { createThemeStore, THEME_KEY } from './storage/themeStore';
 import { App } from './ui/App';
-import { applyTheme } from './ui/applyTheme';
+import { applyTheme, fadeTheme } from './ui/applyTheme';
 
 const storage = openStorage(() => window.localStorage);
 const repository = createProjectRepository(storage);
@@ -42,7 +42,7 @@ const theme = createThemeService({
   },
 });
 applyTheme(theme.getState());
-theme.subscribe(() => applyTheme(theme.getState()));
+theme.subscribe(() => fadeTheme(theme.getState()));
 
 window.addEventListener('storage', (event) => {
   if (event.key === STORAGE_KEY || event.key === null) {

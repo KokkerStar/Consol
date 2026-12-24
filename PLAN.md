@@ -112,6 +112,7 @@ type ConsolBackup = {     // plik eksportu/importu (T05)
 | T08 | (Etap 2) PWA + GitHub Pages | T05 |
 | T09 | (Etap 2) Pasek ikon: filtr i ustawienia w panelach, motyw jasny i ciemny | T07, T08 |
 | T10 | (Etap 2) Ikona plus zamiast „Dodaj”, odświeżanie GitHuba ikoną w nagłówku | T09 |
+| T11 | (Etap 2) Dopracowanie interfejsu według apple-design | T10 |
 
 Specyfikacje: `docs/tasks/`. Kolejną Architekt pisze po merge poprzedniego zadania; zadanie z kilkoma warstwami dostaje plan `TNN-slug.plan.md` (skill `writing-plans`).
 
@@ -144,3 +145,4 @@ Nowe wiersze dostają status `propozycja`; `zatwierdzone` tylko po słowach Dawi
 | 2026-12-24 | D21. Filtr oraz kopia danych z odświeżaniem GitHuba są w dwóch niemodalnych panelach za ikonami w nagłówku; zastępuje z D12 miejsce filtrów (liczniki jako przyciski w nagłówku), reszta D12 zostaje. Wybrany filtr jest widoczny bez otwierania panelu; import jest dostępny także przy uszkodzonym zapisie | zatwierdzone (Dawid, 2026-12-24) |
 | 2026-12-24 | D22. Motyw jasny i ciemny: do pierwszego wyboru jak w systemie, potem wybór użytkownika w osobnym kluczu `consol.theme.v1`, poza modelem `Project` i kopią JSON; przełącznik ma dwie pozycje, bez „jak w systemie” | zatwierdzone (Dawid, 2026-12-24) |
 | 2026-12-24 | D23. Odświeżanie danych z GitHuba jest ikoną w nagłówku, a tekst o limicie zapytań stoi pod komunikatem w nagłówku; zmienia z D21 miejsce odświeżania (panel ustawień), reszta D21 zostaje. „Dodaj” to ikona plus obok pola, formularz „Nowy projekt” zostaje na wierzchu (D11). Na telefonie ikony są w osobnym wierszu pod tytułem | zatwierdzone (Dawid, 2026-12-24) |
+| 2026-12-24 | D24. Wygląd i ruch według skilla `apple-design`: przyklejony półprzezroczysty nagłówek (na telefonie zostaje sam wiersz ikon), panele wyrastające z ikon, reakcja na naciśnięcie, przenikanie motywu, tylko w CSS i API przeglądarki, bez biblioteki animacji. Skill nie jest kopiowany do repo | propozycja |

@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GithubBar } from './GithubBar';
+import { GithubLimit } from './GithubLimit';
 
 const NOW = new Date(2026, 11, 23, 14, 0).getTime();
 const MINUTE = 60_000;
@@ -17,10 +17,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('GithubBar — rate limit', () => {
+describe('GithubLimit — rate limit', () => {
   const bar = (blockedUntil: number | null) => (
     <StrictMode>
-      <GithubBar loading={false} blockedUntil={blockedUntil} onRefresh={() => {}} />
+      <GithubLimit blockedUntil={blockedUntil} />
     </StrictMode>
   );
   const limit = () => screen.queryByText(/Limit zapytań GitHuba/)?.textContent ?? null;

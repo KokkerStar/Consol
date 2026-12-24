@@ -8,6 +8,7 @@ import type {
   RemoveResult,
   UpdateResult,
 } from '../app/projectService';
+import type { ThemeService } from '../app/themeService';
 import { parseRepoRef, projectRepos, repoKey } from '../domain/github';
 import type { Project } from '../domain/project';
 import type { ProjectEditInput } from '../domain/projectEdit';
@@ -24,9 +25,12 @@ import { BackupPanel } from './BackupPanel';
 import { downloadTextFile } from './downloadTextFile';
 import { GithubBar } from './GithubBar';
 import { GithubSection } from './GithubSection';
+import { IconPanel } from './IconPanel';
+import { FilterIcon, GearIcon } from './icons';
 import { ProjectCard } from './ProjectCard';
 import { PromptSection } from './PromptSection';
 import { StatusFilterBar } from './StatusFilterBar';
+import { ThemeToggle } from './ThemeToggle';
 
 function refreshMessage({ updated, failed, stopped }: RefreshSummary): string {
   if (stopped === 'rateLimited') {
@@ -43,9 +47,18 @@ function refreshMessage({ updated, failed, stopped }: RefreshSummary): string {
     : 'Odświeżono dane z GitHuba.';
 }
 
-export function App({ service, github }: { service: ProjectService; github: GithubService }) {
+export function App({
+  service,
+  github,
+  theme,
+}: {
+  service: ProjectService;
+  github: GithubService;
+  theme: ThemeService;
+}) {
   const state = useSyncExternalStore(service.subscribe, service.getState);
   const githubState = useSyncExternalStore(github.subscribe, github.getState);
+  const themeState = useSyncExternalStore(theme.subscribe, theme.getState);
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [drafts, setDrafts] = useState<ReadonlyMap<string, Project>>(() => new Map());
   const [statusMessage, setStatusMessage] = useState('');
@@ -192,6 +205,7 @@ export function App({ service, github }: { service: ProjectService; github: Gith
   const serviceProjectIds =
     state.kind === 'ready' ? new Set(state.projects.map((p) => p.id)) : null;
   const counts = state.kind === 'ready' ? countByFilter(state.projects) : null;
+  const showFilter = counts !== null && counts.all > 0;
   const visibleProjects =
     state.kind === 'ready'
       ? boardProjects(state.projects, filter, Array.from(drafts.values()))
@@ -200,39 +214,84 @@ export function App({ service, github }: { service: ProjectService; github: Gith
   return (
     <div className="app">
       <header className="app__header">
-        <h1 className="app__title">Consol</h1>
-        <p className="app__subtitle">Panel kontroli projektów</p>
-        {state.kind === 'ready' && state.projects.length > 0 && counts !== null ? (
-          <StatusFilterBar counts={counts} value={filter} onChange={handleFilterChange} />
-        ) : null}
+        <div className="app__bar">
+          <div className="app__heading">
+            <h1 className="app__title">Consol</h1>
+            <p className="app__subtitle">Panel kontroli projektów</p>
+          </div>
+          <div className="app__tools">
+            <ThemeToggle theme={themeState} onChange={theme.setTheme} />
+            {/* Stałe klucze: panel ustawień zostaje otwarty, gdy ikona filtra znika. */}
+            {showFilter ? (
+              <IconPanel
+                key="filter"
+                icon={<FilterIcon />}
+                label={`Filtr: ${FILTER_LABELS[filter]}, projekty: ${counts[filter]}`}
+                title="Filtr statusu"
+                badge={counts[filter]}
+                active={filter !== 'all'}
+              >
+                {(close) => (
+                  <StatusFilterBar
+                    counts={counts}
+                    value={filter}
+                    onChange={(nextFilter) => {
+                      handleFilterChange(nextFilter);
+                      close();
+                    }}
+                  />
+                )}
+              </IconPanel>
+            ) : null}
+            <IconPanel
+              key="settings"
+              icon={<GearIcon />}
+              label="Ustawienia i dane"
+              title="Ustawienia i dane"
+            >
+              {() => (
+                <>
+                  <BackupPanel
+                    boardCount={state.kind === 'ready' ? state.projects.length : null}
+                    editing={drafts.size > 0}
+                    onExport={handleExport}
+                    onImport={handleImport}
+                    onAttempt={() => setStatusMessage('')}
+                  />
+                  {repos.length > 0 ? (
+                    <GithubBar
+                      loading={githubState.loading}
+                      blockedUntil={githubState.blockedUntil}
+                      onRefresh={handleGithubRefresh}
+                    />
+                  ) : null}
+                </>
+              )}
+            </IconPanel>
+          </div>
+        </div>
+        <p role="status" className="app__status">
+          {statusMessage}
+        </p>
       </header>
 
       <main ref={mainRef} tabIndex={-1} className="app__main">
         {state.kind === 'error' ? (
           <p role="alert" className="app__error">
             Nie udało się odczytać zapisanych danych. Dane w przeglądarce zostały bez zmian. Możesz
-            odtworzyć tablicę z pliku kopii.
+            odtworzyć tablicę z pliku kopii: otwórz „Ustawienia i dane” i wybierz „Importuj kopię”.
           </p>
         ) : (
           <AddProjectForm onAdd={handleAdd} />
         )}
-        <BackupPanel
-          boardCount={state.kind === 'ready' ? state.projects.length : null}
-          editing={drafts.size > 0}
-          onExport={handleExport}
-          onImport={handleImport}
-          onAttempt={() => setStatusMessage('')}
-        />
-        {repos.length > 0 ? (
-          <GithubBar
-            loading={githubState.loading}
-            blockedUntil={githubState.blockedUntil}
-            onRefresh={handleGithubRefresh}
-          />
+        {showFilter && filter !== 'all' ? (
+          <div className="filter-note">
+            <p className="filter-note__text">Filtr: {FILTER_LABELS[filter]}</p>
+            <button type="button" className="btn btn--secondary" onClick={handleShowAll}>
+              Wyczyść filtr
+            </button>
+          </div>
         ) : null}
-        <p role="status" className="app__status">
-          {statusMessage}
-        </p>
         {state.kind === 'error' ? null : visibleProjects.length === 0 ? (
           state.projects.length === 0 ? (
             <p className="board-empty">Brak projektów. Wpisz nazwę powyżej i wybierz „Dodaj”.</p>

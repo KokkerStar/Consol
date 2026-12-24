@@ -722,6 +722,11 @@ body {
   }
 }
 
+.github__link:active {
+  background-color: var(--color-link-hover);
+  text-decoration: underline;
+}
+
 .github__link:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
@@ -1099,7 +1104,8 @@ body {
 
   .app__heading {
     flex: 0 0 100%;
-    height: var(--heading-height);
+    /* Nie `height`: powiększony tekst zawija się i potrzebuje więcej miejsca. */
+    min-height: var(--heading-height);
   }
 }
 

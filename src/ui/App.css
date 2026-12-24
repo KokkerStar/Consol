@@ -31,6 +31,11 @@
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
   --shadow-panel: 0 12px 32px rgba(15, 23, 42, 0.22);
   --count-overlay: rgba(15, 23, 42, 0.25);
+  --material-bar: rgba(244, 246, 249, 0.8);
+  --material-panel: rgba(255, 255, 255, 0.88);
+  --material-edge: rgba(255, 255, 255, 0.7);
+  --material-blur: blur(20px) saturate(180%);
+  --page-gutter: clamp(1rem, 3vw, 2rem);
   --radius-card: 12px;
   --radius-pill: 999px;
   --radius-link: 8px;
@@ -69,12 +74,19 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.2);
   --shadow-panel: 0 12px 32px rgba(0, 0, 0, 0.55);
   --count-overlay: rgba(255, 255, 255, 0.35);
+  --material-bar: rgba(15, 23, 42, 0.8);
+  --material-panel: rgba(30, 41, 59, 0.88);
+  --material-edge: rgba(255, 255, 255, 0.14);
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -96,15 +108,38 @@ body {
 }
 
 .app {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: clamp(1rem, 3vw, 2rem);
+  /* Boczny margines treści; nagłówek i jego tło sięgają krawędzi okna. */
+  --page-inline: max(var(--page-gutter), calc((100% - 1200px) / 2 + var(--page-gutter)));
+
+  padding-bottom: var(--page-gutter);
 }
 
 .app__header {
   /* Panele ikon ustawiają się względem nagłówka: mieszczą się w szerokości strony. */
-  position: relative;
+  position: sticky;
+  top: calc(0.75rem - var(--page-gutter));
+  z-index: 2;
   margin-bottom: 0.75rem;
+  padding: var(--page-gutter) var(--page-inline) 0;
+}
+
+/* Miejsce na jedną linię komunikatu jest pod nagłówkiem, żeby pusty nie zasłaniał kart. */
+.app__header:has(.app__status:empty) {
+  margin-bottom: 3rem;
+}
+
+/* Osobna warstwa: rozmycie na samym nagłówku wyłączyłoby rozmycie w panelach. */
+.app__header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -1rem;
+  z-index: -1;
+  background-color: var(--material-bar);
+  -webkit-backdrop-filter: var(--material-blur);
+  backdrop-filter: var(--material-blur);
+  -webkit-mask-image: linear-gradient(to top, transparent, black 1rem);
+  mask-image: linear-gradient(to top, transparent, black 1rem);
+  pointer-events: none;
 }
 
 .app__bar {
@@ -150,12 +185,15 @@ body {
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    transform 0.1s ease-out;
 }
 
-.theme-toggle__button:hover {
-  color: var(--color-text);
-  border-color: var(--color-focus);
+@media (hover: hover) {
+  .theme-toggle__button:hover {
+    color: var(--color-text);
+    border-color: var(--color-focus);
+  }
 }
 
 .theme-toggle__button[aria-pressed='true'],
@@ -169,7 +207,13 @@ body {
   position: relative;
 }
 
-.icon-button:hover,
+@media (hover: hover) {
+  .icon-button:hover {
+    border-color: var(--color-focus);
+    background-color: var(--color-link-hover);
+  }
+}
+
 .icon-button[aria-expanded='true'] {
   border-color: var(--color-focus);
   background-color: var(--color-link-hover);
@@ -224,19 +268,44 @@ body {
 
 .icon-panel {
   position: absolute;
-  top: 100%;
-  right: 0;
-  z-index: 1;
+  top: calc(100% + 0.5rem);
+  right: var(--page-inline);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  width: min(100%, 22rem);
+  width: min(100% - 2 * var(--page-gutter), 22rem);
+  /* Nagłówek jest przyklejony, więc strona nie przewinie za wysokiego panelu. */
+  max-height: max(10rem, calc(100dvh - 14rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 1rem;
   border: 1px solid var(--color-border-strong);
+  border-top-color: var(--material-edge);
   border-radius: var(--radius-card);
-  background-color: var(--color-surface);
+  background-color: var(--material-panel);
+  -webkit-backdrop-filter: var(--material-blur);
+  backdrop-filter: var(--material-blur);
   box-shadow: var(--shadow-panel);
   overflow-wrap: anywhere;
+  /* Przejście, nie @keyframes: zamknięcie w trakcie otwierania rusza z bieżącej pozycji. */
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    display 0.2s allow-discrete;
+}
+
+.icon-panel[hidden] {
+  display: none;
+  opacity: 0;
+  transform: scale(0.92);
+  pointer-events: none;
+}
+
+@starting-style {
+  .icon-panel:not([hidden]) {
+    opacity: 0;
+    transform: scale(0.92);
+  }
 }
 
 .icon-panel__header {
@@ -289,12 +358,15 @@ body {
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    transform 0.1s ease-out;
 }
 
-.filter-bar__button:hover {
-  background-color: var(--color-link-hover);
-  border-color: var(--color-focus);
+@media (hover: hover) {
+  .filter-bar__button:hover {
+    background-color: var(--color-link-hover);
+    border-color: var(--color-focus);
+  }
 }
 
 .filter-bar__button:focus-visible {
@@ -308,9 +380,11 @@ body {
   color: var(--color-on-accent);
 }
 
-.filter-bar__button--active:hover {
-  background-color: var(--color-focus-hover);
-  border-color: var(--color-focus-hover);
+@media (hover: hover) {
+  .filter-bar__button--active:hover {
+    background-color: var(--color-focus-hover);
+    border-color: var(--color-focus-hover);
+  }
 }
 
 .filter-bar__count {
@@ -349,6 +423,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  padding-inline: var(--page-inline);
+}
+
+/* Element z fokusem nie chowa się pod przyklejonym nagłówkiem. `scroll-padding` na stronie
+   przewijałby ją na górę przy fokusie na ikonach nagłówka. */
+.app__main :is(a, button, input, select, textarea) {
+  scroll-margin-top: 8rem;
 }
 
 .app__main:focus {
@@ -421,11 +502,17 @@ body {
 .app__status {
   margin: 0.5rem 0 0;
   padding-bottom: 0.25rem;
-  min-height: 1.5rem;
+  min-height: 1.75rem;
   font-size: 0.9rem;
   font-weight: 500;
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
+}
+
+.app__status:empty {
+  margin: 0;
+  padding: 0;
+  min-height: 0;
 }
 
 .board-empty {
@@ -629,8 +716,10 @@ body {
   touch-action: manipulation;
 }
 
-.github__link:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .github__link:hover {
+    text-decoration: underline;
+  }
 }
 
 .github__link:focus-visible {
@@ -768,22 +857,27 @@ body {
   touch-action: manipulation;
   transition:
     background-color 0.15s ease,
-    border-color 0.15s ease;
+    border-color 0.15s ease,
+    transform 0.1s ease-out;
 }
 
 .card__remove-button {
   color: var(--color-error);
 }
 
-.card__link:hover,
-.card__edit-button:hover {
-  background-color: var(--color-link-hover);
-  border-color: var(--color-focus);
+@media (hover: hover) {
+  .card__link:hover,
+  .card__edit-button:hover {
+    background-color: var(--color-link-hover);
+    border-color: var(--color-focus);
+  }
 }
 
-.card__remove-button:hover {
-  background-color: var(--color-error-bg);
-  border-color: var(--color-error);
+@media (hover: hover) {
+  .card__remove-button:hover {
+    background-color: var(--color-error-bg);
+    border-color: var(--color-error);
+  }
 }
 
 .card__link:focus-visible,
@@ -911,7 +1005,8 @@ body {
   touch-action: manipulation;
   transition:
     background-color 0.15s ease,
-    border-color 0.15s ease;
+    border-color 0.15s ease,
+    transform 0.1s ease-out;
 }
 
 .btn:focus-visible {
@@ -925,9 +1020,11 @@ body {
   color: var(--color-on-accent);
 }
 
-.btn--primary:hover {
-  background-color: var(--color-focus-hover);
-  border-color: var(--color-focus-hover);
+@media (hover: hover) {
+  .btn--primary:hover {
+    background-color: var(--color-focus-hover);
+    border-color: var(--color-focus-hover);
+  }
 }
 
 .btn--secondary {
@@ -936,9 +1033,11 @@ body {
   color: var(--color-link-text);
 }
 
-.btn--secondary:hover {
-  background-color: var(--color-link-hover);
-  border-color: var(--color-focus);
+@media (hover: hover) {
+  .btn--secondary:hover {
+    background-color: var(--color-link-hover);
+    border-color: var(--color-focus);
+  }
 }
 
 .btn--danger {
@@ -947,9 +1046,11 @@ body {
   color: var(--color-on-accent);
 }
 
-.btn--danger:hover {
-  background-color: var(--color-error-hover);
-  border-color: var(--color-error-hover);
+@media (hover: hover) {
+  .btn--danger:hover {
+    background-color: var(--color-error-hover);
+    border-color: var(--color-error-hover);
+  }
 }
 
 .btn[aria-disabled='true'],
@@ -960,7 +1061,91 @@ body {
   cursor: not-allowed;
 }
 
+/* Reakcja od razu po naciśnięciu, przed puszczeniem przycisku. */
+.theme-toggle__button:active,
+.icon-button:active,
+.filter-bar__button:active,
+.card__link:active,
+.card__edit-button:active,
+.card__remove-button:active,
+.btn:active {
+  transform: scale(0.96);
+  filter: brightness(0.94);
+}
+
+.icon-button[aria-disabled='true']:active,
+.btn[aria-disabled='true']:active {
+  transform: none;
+  filter: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
+
+/* Przenikanie motywu nie blokuje kliknięć. */
+::view-transition {
+  pointer-events: none;
+}
+
+@media (max-width: 30rem) {
+  .app__header {
+    /* Tytuł odjeżdża razem ze stroną, przyklejony zostaje tylko wiersz ikon. */
+    --heading-height: 3.75rem;
+
+    top: calc(-1 * var(--heading-height) - var(--page-gutter));
+  }
+
+  .app__heading {
+    flex: 0 0 100%;
+    height: var(--heading-height);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-theme='dark'] {
+    --material-bar: var(--color-bg);
+    --material-panel: var(--color-surface);
+    --material-edge: var(--color-border-strong);
+    --material-blur: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  :root[data-theme='dark'] {
+    --color-border-strong: var(--color-input-border);
+    --material-bar: var(--color-bg);
+    --material-panel: var(--color-surface);
+    --material-edge: var(--color-input-border);
+    --material-blur: none;
+  }
+
+  .card,
+  .add-form,
+  .board-empty {
+    border-color: var(--color-input-border);
+  }
+}
+
+/* Bez ruchu, ale z reakcją: zostaje przyciemnienie przycisku i przenikanie panelu. */
 @media (prefers-reduced-motion: reduce) {
+  .theme-toggle__button:active,
+  .icon-button:active,
+  .filter-bar__button:active,
+  .card__link:active,
+  .card__edit-button:active,
+  .card__remove-button:active,
+  .btn:active {
+    transform: none;
+  }
+
+  .icon-panel {
+    transform: none !important;
+  }
+
   .theme-toggle__button,
   .icon-button,
   .filter-bar__button,

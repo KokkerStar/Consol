@@ -1,4 +1,12 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useReturnFocusToMain } from './useReturnFocusToMain';
 
 /** `closing` to panel schowany, który oddaje fokus ikonie; `closed` zostawia fokus w spokoju. */
@@ -24,6 +32,8 @@ export function IconPanel({
   children: (close: () => void) => ReactNode;
 }) {
   const [state, setState] = useState<PanelState>('closed');
+  /** Numer otwarcia: treść znika dopiero po animacji, a każde otwarcie zaczyna od nowej. */
+  const [openCount, setOpenCount] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -34,9 +44,22 @@ export function IconPanel({
     setState('closing');
   }
 
+  function toggle() {
+    if (!open) setOpenCount((count) => count + 1);
+    setState(open ? 'closing' : 'open');
+  }
+
   useLayoutEffect(() => {
-    if (state === 'open') panelRef.current?.focus();
-    if (state === 'closing') buttonRef.current?.focus();
+    const button = buttonRef.current;
+    const panel = panelRef.current;
+    if (button === null || panel === null) return;
+    if (state === 'open') {
+      // Panel wyrasta z ikony, która go otworzyła, i do niej wraca.
+      const originX = button.offsetLeft + button.offsetWidth / 2 - panel.offsetLeft;
+      panel.style.transformOrigin = `${originX}px top`;
+      panel.focus({ preventScroll: true });
+    }
+    if (state === 'closing') button.focus({ preventScroll: true });
   }, [state]);
 
   useEffect(() => {
@@ -70,18 +93,20 @@ export function IconPanel({
         aria-label={label}
         aria-expanded={open}
         aria-haspopup="dialog"
-        onClick={() => setState(open ? 'closing' : 'open')}
+        onClick={toggle}
       >
         {icon}
         {badge === undefined ? null : <span className="icon-button__badge">{badge}</span>}
       </button>
-      {open ? (
+      {openCount > 0 ? (
         <div
           ref={panelRef}
           role="dialog"
           aria-labelledby={titleId}
           tabIndex={-1}
           className="icon-panel"
+          hidden={!open}
+          inert={!open}
         >
           <div className="icon-panel__header">
             <p id={titleId} className="icon-panel__title">
@@ -96,7 +121,7 @@ export function IconPanel({
               Zamknij
             </button>
           </div>
-          {children(close)}
+          <Fragment key={openCount}>{children(close)}</Fragment>
         </div>
       ) : null}
     </div>

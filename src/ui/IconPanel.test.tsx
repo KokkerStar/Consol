@@ -115,6 +115,25 @@ describe('IconPanel', () => {
     expect(document.activeElement).toBe(screen.getByRole('main'));
   });
 
+  it('keeps its content inert while it fades out and starts fresh when reopened', async () => {
+    const field = () => document.querySelector<HTMLInputElement>('input')!;
+    rerender(
+      <IconPanel icon={<svg />} label="Pole" title="Pole">
+        {() => <input defaultValue="" />}
+      </IconPanel>,
+    );
+    expect(field()).toBeNull();
+    await user.click(button('Pole'));
+    await user.type(field(), 'abc');
+    await user.click(button('Pole'));
+    expect(panel()).toBeNull();
+    expect(field().value).toBe('abc');
+    expect(field().closest('[inert]')).not.toBeNull();
+    await user.click(button('Pole'));
+    expect(field().value).toBe('');
+    expect(field().closest('[inert]')).toBeNull();
+  });
+
   it('leaves focus alone when it disappears without it', async () => {
     await user.click(button('Obok'));
     rerender(view(false));

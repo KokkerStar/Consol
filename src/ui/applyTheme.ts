@@ -12,3 +12,13 @@ export function applyTheme(theme: Theme): void {
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute('content', BROWSER_BAR_COLORS[theme]);
 }
+
+/** Zmiana motywu z krótkim przenikaniem zamiast skoku jasności. */
+export function fadeTheme(theme: Theme): void {
+  if (typeof document.startViewTransition !== 'function') {
+    applyTheme(theme);
+    return;
+  }
+  // `ready` odrzuca się, gdy przeglądarka pominie animację; motyw i tak się zmienia.
+  document.startViewTransition(() => applyTheme(theme)).ready.catch(() => {});
+}

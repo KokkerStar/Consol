@@ -34,6 +34,8 @@ import { ShowAllButton } from './ShowAllButton';
 import { StatusFilterBar } from './StatusFilterBar';
 import { ThemeToggle } from './ThemeToggle';
 
+const FETCHING_MESSAGE = 'Pobieram dane z GitHuba…';
+
 function refreshMessage({ updated, failed, stopped }: RefreshSummary): string {
   if (stopped === 'rateLimited') {
     return 'GitHub ograniczył liczbę zapytań. Pokazuję ostatnio pobrane dane.';
@@ -83,8 +85,10 @@ export function App({
   }, [service, github, repoSet]);
 
   async function handleGithubRefresh() {
-    setStatusMessage('Pobieram dane z GitHuba…');
-    setStatusMessage(refreshMessage(await github.refreshAll(repos)));
+    setStatusMessage(FETCHING_MESSAGE);
+    const message = refreshMessage(await github.refreshAll(repos));
+    // Nowszy komunikat, np. „Dodano projekt…”, zostaje.
+    setStatusMessage((prev) => (prev === '' || prev === FETCHING_MESSAGE ? message : prev));
   }
 
   function renderRepoSections(project: Project) {

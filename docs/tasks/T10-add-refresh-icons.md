@@ -2,7 +2,7 @@
 
 ## Status
 
-approved · zaakceptowane przez Dawida 2026-12-24 · plan: [`T10-add-refresh-icons.plan.md`](T10-add-refresh-icons.plan.md)
+done · PR #21, test na telefonie potwierdzony przez Dawida 2026-12-24 · plan: [`T10-add-refresh-icons.plan.md`](T10-add-refresh-icons.plan.md)
 
 ## Cel
 

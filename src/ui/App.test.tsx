@@ -630,6 +630,27 @@ describe('App — GitHub', () => {
     expect(status()).toBe('Odświeżono dane z GitHuba.');
   });
 
+  it('keeps a newer message when the refresh result comes', async () => {
+    const answers: ((result: GithubFetchResult) => void)[] = [];
+    const github = createGithubService({
+      client: { fetchSnapshot: () => new Promise((resolve) => answers.push(resolve)) },
+      cache: createGithubCache(createMemoryStorage()),
+      now: () => 1000,
+    });
+    const raw = JSON.stringify({ version: 1, projects: [consol] });
+    const service = makeService(createMemoryStorage({ [STORAGE_KEY]: raw }));
+    render(<App service={service} github={github} theme={lightTheme()} />);
+    const snapshot = { fetchedAt: 1000, commits: [], pulls: [], morePulls: false };
+    await act(async () => answers[0]!({ ok: true, snapshot }));
+
+    const user = userEvent.setup();
+    await user.click(button(refresh));
+    await user.type(screen.getByLabelText('Nowy projekt'), 'Nowy{Enter}');
+    await act(async () => answers[1]!({ ok: true, snapshot }));
+    expect(button(refresh)).toBeDefined();
+    expect(status()).toBe('Dodano projekt „Nowy”.');
+  });
+
   it('shows the limit on the main screen only while a repo is on the board', () => {
     const blockedUntil = Date.now() + 600_000;
     const cache = createGithubCache(createMemoryStorage());

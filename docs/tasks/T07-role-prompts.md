@@ -2,7 +2,7 @@
 
 ## Status
 
-approved · kod zmergowany w PR #17 i opublikowany (2026-12-24); `done` po teście kopiowania na telefonie · zaakceptowane przez Dawida 2026-12-24 · plan: [`T07-role-prompts.plan.md`](T07-role-prompts.plan.md)
+done · zmergowane w PR #17 (2026-12-24) · zaakceptowane przez Dawida 2026-12-24 · plan: [`T07-role-prompts.plan.md`](T07-role-prompts.plan.md)
 
 ## Cel
 

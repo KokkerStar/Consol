@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+approved · zaakceptowane przez Dawida 2026-12-24 · plan: [`T10-add-refresh-icons.plan.md`](T10-add-refresh-icons.plan.md)
 
 ## Cel
 
@@ -18,6 +18,14 @@ Przycisk „Dodaj” staje się ikoną plus, a odświeżanie danych z GitHuba wy
   - Fokus ginie, gdy stoi na „Wyczyść filtr” albo „Pokaż wszystkie”, a przycisk znika przez inne okno (ryzyko 2 z review PR #19). To samo dotyczy formularza „Nowy projekt”.
   - `.btn` stoi w `App.css` po `.add-form__submit` i nadpisuje jego `padding`; ikona plus ściska się wtedy do kilku pikseli.
 - Skille: `tdd`, `frontend-design` i `vercel-react-best-practices`, `web-design-guidelines` przed PR.
+
+## Kroki
+
+1. **Klocki:** `useReturnFocusToMain`, `GithubRefreshButton`, `GithubLimit`, ikony.
+2. **Ekran:** nagłówek i wiersz filtra w `App`, plus w `AddProjectForm`, style.
+3. **Checki i PR:** `npm run check` zielone; gałąź `t10-add-refresh-icons`, PR z szablonu. Gotowe, gdy CI jest zielone na SHA z raportu.
+
+Treść testów i wskazówki: [`T10-add-refresh-icons.plan.md`](T10-add-refresh-icons.plan.md).
 
 ## Kontrakty
 

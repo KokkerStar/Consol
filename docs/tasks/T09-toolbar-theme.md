@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed · czeka na akceptację Dawida (razem z D21 i D22)
+approved · zaakceptowane przez Dawida 2026-12-24 · plan: [`T09-toolbar-theme.plan.md`](T09-toolbar-theme.plan.md)
 
 ## Cel
 
@@ -27,7 +27,7 @@ Na wierzchu zostają nagłówek, „Nowy projekt” i lista projektów. Filtr, k
 3. **Panele:** `IconPanel`, przeniesienie filtra, kopii i GitHuba w `App`.
 4. **Checki i PR:** `npm run check` zielone; gałąź `t09-toolbar-theme`, PR z szablonu. Gotowe, gdy CI jest zielone na SHA z raportu.
 
-Plan z treścią testów (`T09-toolbar-theme.plan.md`) powstaje po akceptacji.
+Treść testów i wskazówki: [`T09-toolbar-theme.plan.md`](T09-toolbar-theme.plan.md).
 
 ## Kontrakty
 
@@ -68,7 +68,7 @@ export function createThemeService(deps: { store: ThemeStore; system: SystemThem
 ### `src/ui/applyTheme.ts` (nowy), `index.html`, `src/main.tsx`
 
 - `applyTheme(theme)` ustawia `data-theme` na `<html>` i `content` w `meta[name="theme-color"]`: `#f4f6f9` albo `#0f172a`, czyli `--color-bg` danego motywu.
-- `index.html`: krótki skrypt w `<head>`, bez `type="module"`, przed pierwszym rysowaniem ustawia `data-theme` z `consol.theme.v1`, a gdy nie ma poprawnego wyboru, z `prefers-color-scheme`. Całość w `try`, z motywem jasnym po błędzie. Początkowy `theme-color` w pliku bez zmian.
+- `index.html`: krótki skrypt w `<head>`, bez `type="module"`, przed pierwszym rysowaniem ustawia `data-theme` z `consol.theme.v1`, a gdy nie ma poprawnego wyboru, z `prefers-color-scheme`. Zablokowany `localStorage` liczy się jak brak wyboru. Początkowy `theme-color` w pliku bez zmian.
 - `main.tsx` składa `SystemTheme` z `matchMedia('(prefers-color-scheme: dark)')`, woła `applyTheme` na starcie i po każdej zmianie, a zdarzenie `storage` z `THEME_KEY` albo `null` kieruje do `reload()`.
 
 ### `src/ui/ThemeToggle.tsx` (nowy)
@@ -179,6 +179,7 @@ Utwórz:
 Zmień:
 
 - `index.html`, `src/main.tsx`
+- `vite.config.ts` (tylko `test.css`, żeby test kontrastu dostał treść `App.css`)
 - `src/ui/App.tsx`, `src/ui/App.test.tsx`, `src/ui/App.css`
 - `src/ui/GithubBar.tsx`
 
@@ -190,7 +191,7 @@ Bez zmian przechodzą testy domeny, storage, `app/`, `github/`, service workera,
 
 - Każdy `render(<App …>)` dostaje prop `theme`.
 - Test, który używa filtra, kopii albo odświeżania, najpierw otwiera właściwy panel. Wybrany filtr i liczniki sprawdza po otwarciu panelu albo w nazwie ikony.
-- Nowe oczekiwania w trzech miejscach: fokus po wyborze filtra jest na ikonie; w „does not import while an edit form is open” plik wybiera się drugi raz; w „moves focus to main when another window…” fokus przechodzi na panel ustawień.
+- Nowe oczekiwania w trzech miejscach: fokus po wyborze filtra jest na ikonie; w „does not import while an edit form is open” plik wybiera się drugi raz; w „moves focus to main when another window…” fokus przechodzi na panel ustawień (nazwa testu mówi wtedy „to the panel”).
 
 ## Ograniczenia
 
@@ -203,7 +204,7 @@ Bez zmian przechodzą testy domeny, storage, `app/`, `github/`, service workera,
 
 - [ ] `npm run check` → typecheck 0 błędów, lint 0 błędów i 0 ostrzeżeń, Prettier OK, testy zielone, `dist/` zbudowany.
 - [ ] Test `themeStore` i `themeService`: zapis i odczyt; obca wartość, rzucający odczyt i zapis; bez wyboru motyw idzie za systemem na żywo; po wyborze już nie; `reload` przejmuje wybór z innego okna.
-- [ ] Test skryptu z `index.html`: zapisany `dark` i `light` wygrywa z systemem; brak zapisu i obca wartość → system; rzucający `localStorage` → bez wyjątku.
+- [ ] Test skryptu z `index.html`: zapisany `dark` i `light` wygrywa z systemem; brak zapisu i obca wartość → system; rzucający `localStorage` → system.
 - [ ] Test kontrastu na wartościach z `App.css`, oba motywy: tekst ≥ 4.5:1, fokus i ramka pola ≥ 3:1. Kolory z `applyTheme` równe `--color-bg`.
 - [ ] Test `IconPanel`: każdy wiersz tabeli zamykania z fokusem; Escape z `defaultPrevented` zostawia panel; odmontowanie z fokusem w środku → `main`.
 - [ ] Test `App`: na starcie nie ma w DOM przycisków filtra, kopii i odświeżania; po otwarciu działają jak dotąd; otwarcie jednego panelu zamyka drugi; wiersz „Filtr: …” z „Wyczyść filtr”; przy uszkodzonym zapisie import przez ustawienia odtwarza tablicę; zmiana motywu nie zmienia `consol.projects.v1`.

@@ -110,6 +110,7 @@ type ConsolBackup = {     // plik eksportu/importu (T05)
 | T06 | (Etap 2) GitHub: ostatnie commity, otwarte PR-y i status CI publicznych repo, z cache | T05 |
 | T07 | (Etap 2) Szablony promptów ról (Architekt, Budowniczy, review) z kopiowaniem do schowka | T02 |
 | T08 | (Etap 2) PWA + GitHub Pages | T05 |
+| T09 | (Etap 2) Pasek ikon: filtr i ustawienia w panelach, motyw jasny i ciemny | T07, T08 |
 
 Specyfikacje: `docs/tasks/`. Kolejną Architekt pisze po merge poprzedniego zadania; zadanie z kilkoma warstwami dostaje plan `TNN-slug.plan.md` (skill `writing-plans`).
 
@@ -139,3 +140,5 @@ Nowe wiersze dostają status `propozycja`; `zatwierdzone` tylko po słowach Dawi
 | 2026-12-23 | D18. Publikacja na GitHub Pages (`https://kokkerstar.github.io/Consol/`) przez GitHub Actions przy każdym merge na `main`, po przejściu `npm run check`; strona jest publiczna, dane zostają w przeglądarce, a projekty między wersją lokalną, Pages i telefonem przenosi się eksportem i importem kopii | zatwierdzone (Dawid, 2026-12-23) |
 | 2026-12-23 | D19. PWA bez nowych zależności: ręczny `public/sw.js`, strona najpierw z sieci, bez sieci z cache; pod wspólną domeną `kokkerstar.github.io` Consol używa i czyści tylko cache z prefiksem `consol-` | zatwierdzone (Dawid, 2026-12-23) |
 | 2026-12-23 | D20. Szablony promptów są stałe w kodzie i kopiowane z karty projektu z repo na GitHubie: trzy przyciski (Architekt, Budowniczy, Review) wypełnione adresem repo, numerem PR-a, etapem i następnym krokiem; zadanie wybiera agent na podstawie repo, a teksty z GitHuba (tytuły PR-ów i commitów) nie wchodzą do promptu | zatwierdzone (Dawid, 2026-12-24) |
+| 2026-12-24 | D21. Filtr oraz kopia danych z odświeżaniem GitHuba są w dwóch niemodalnych panelach za ikonami w nagłówku; zastępuje z D12 miejsce filtrów (liczniki jako przyciski w nagłówku), reszta D12 zostaje. Wybrany filtr jest widoczny bez otwierania panelu; import jest dostępny także przy uszkodzonym zapisie | zatwierdzone (Dawid, 2026-12-24) |
+| 2026-12-24 | D22. Motyw jasny i ciemny: do pierwszego wyboru jak w systemie, potem wybór użytkownika w osobnym kluczu `consol.theme.v1`, poza modelem `Project` i kopią JSON; przełącznik ma dwie pozycje, bez „jak w systemie” | zatwierdzone (Dawid, 2026-12-24) |
